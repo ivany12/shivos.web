@@ -82,10 +82,10 @@ export const MEMES = [
 ];
 /* Stickers para el meme: emojis y fotos del local */
 export const STICKERS = [
-  { img: 'stickers/ivan.webp' }, { img: 'stickers/chipi.webp' }, { img: 'stickers/beautiful.webp' }, { img: 'stickers/vicio.webp' },
-  { img: 'stickers/gualicho.webp' }, { img: 'stickers/papas.webp' }, { img: 'stickers/aros.webp' },
+  { img: 'stickers/ivan.webp' }, { e: '⏰' }, { img: 'stickers/chipi.webp' }, { e: '🍔' },
+  { img: 'stickers/beautiful.webp' }, { img: 'stickers/vicio.webp' }, { img: 'stickers/gualicho.webp' }, { img: 'stickers/papas.webp' }, { img: 'stickers/aros.webp' },
   { e: '😂' }, { e: '😭' }, { e: '😡' }, { e: '🤡' }, { e: '💀' }, { e: '🔥' }, { e: '💩' }, { e: '👑' }, { e: '🤯' }, { e: '🥵' },
-  { e: '😴' }, { e: '🙄' }, { e: '👀' }, { e: '🛵' }, { e: '🍔' }, { e: '🍟' }, { e: '🧅' }, { e: '🧀' }, { e: '⏰' }, { e: '💸' }, { e: '❤️' }
+  { e: '😴' }, { e: '🙄' }, { e: '👀' }, { e: '🛵' }, { e: '🍟' }, { e: '🧅' }, { e: '🧀' }, { e: '💸' }, { e: '❤️' }
 ];
 
 export const DUR = { dibujo: 180, votoMeme: 15, rosco: 240, sorteo: 7.2 };
