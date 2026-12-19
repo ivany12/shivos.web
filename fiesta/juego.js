@@ -38,11 +38,11 @@ export const REGALOS = [
 
 /* ───── Basta (tutti frutti) ───── */
 export const CATS = [
-  'Algo que vendemos o usamos en el local',
+  'Ingrediente que hay en nuestra cocina',
   'Excusa para llegar tarde',
-  'Nombre para una burger nueva',
-  'Algo que dice un cliente pesado',
-  'Algo que se rompe en el local',
+  'Nombre para una hamburguesa nueva',
+  "Color que nunca va a estar en Shivo's",
+  'Queja típica de clientes',
   'Canción para poner en la cocina'
 ];
 export const LETRAS = 'ABCDEFGILMNOPRSTV'.split('');
@@ -51,27 +51,27 @@ export const RONDAS_BASTA = 4;
 /* ───── Rosco (cada uno juega el suyo, todos al mismo tiempo) ─────
    t: 'E' empieza con la letra, 'C' contiene la letra. r: respuestas aceptadas. */
 export const ROSCO = [
-  { l: 'A', t: 'E', d: 'Acompañamiento de la carta: ___ de cebolla', r: ['aros'] },
-  { l: 'B', t: 'E', d: 'La cheeseburger más linda, protagonista de cada día 28', r: ['beautiful'] },
-  { l: 'C', t: 'E', d: 'La burger más vendida de Shivo\'s', r: ['chipi chipi', 'chipichipi', 'chipi'] },
-  { l: 'D', t: 'E', d: 'Burger con dos medallones: una burger ___', r: ['doble'] },
-  { l: 'E', t: 'E', d: 'Mes de las vacaciones de verano del equipo', r: ['enero'] },
-  { l: 'F', t: 'E', d: 'El sistema de la caja que a veces se cae', r: ['fudo'] },
-  { l: 'G', t: 'E', d: 'La burger de la Línea Gold con queso dambo y cebolla crispy', r: ['gualicho'] },
-  { l: 'H', t: 'E', d: 'Las papas a caballo llevan ___ frito', r: ['huevo', 'huevos'] },
-  { l: 'I', t: 'E', d: 'El dueño de Shivo\'s', r: ['ivan'] },
-  { l: 'J', t: 'E', d: '___ de naranja: se exprime para tomar en el desayuno', r: ['jugo'] },
-  { l: 'L', t: 'E', d: 'Verdura de hoja verde que va en muchas burgers', r: ['lechuga'] },
-  { l: 'M', t: 'E', d: 'Burger con cebolla caramelizada y panceta, la favorita de los chicos de la secundaria', r: ['mi caramelo', 'micaramelo'] },
-  { l: 'N', t: 'E', d: 'Papas ___: las bolitas que vienen con cada burger', r: ['noisettes', 'noisette', 'noisete', 'noisetes'] },
-  { l: 'O', t: 'E', d: 'Cebolla, en inglés', r: ['onion'] },
-  { l: 'P', t: 'E', d: 'Donde se cocinan los medallones y hay que limpiar al cierre', r: ['plancha'] },
-  { l: 'R', t: 'E', d: 'App de delivery con mochila naranja', r: ['rappi'] },
-  { l: 'S', t: 'E', d: 'La burger con dos provoletas Santa Rosa', r: ['signos'] },
+  { l: 'A', t: 'E', d: 'Acompañamiento típico del menú: ___ de cebolla', r: ['aros'] },
+  { l: 'B', t: 'E', d: 'Cheeseburger doble', r: ['beautiful'] },
+  { l: 'C', t: 'E', d: 'La hamburguesa más vendida del año', r: ['chipi chipi', 'chipichipi', 'chipi'] },
+  { l: 'D', t: 'E', d: 'Si una hamburguesa lleva dos medallones, es…', r: ['doble'] },
+  { l: 'E', t: 'E', d: 'Canción de Shakira que también es un mes', r: ['enero', 'dia de enero'] },
+  { l: 'F', t: 'E', d: 'El sistema que usamos en la compu del local', r: ['fudo'] },
+  { l: 'G', t: 'E', d: 'La hamburguesa más rica del año', r: ['gualicho'] },
+  { l: 'H', t: 'E', d: 'Ingrediente para hacer el alioli', r: ['huevo', 'huevos'] },
+  { l: 'I', t: 'E', d: 'El mejor de todos', r: ['ivan'] },
+  { l: 'J', t: 'E', d: 'El cliente que más propina nos deja, una vez a la semana', r: ['javi'] },
+  { l: 'L', t: 'E', d: 'Crocante, a veces sucia, a veces perfecta. Puede estar en la Ruleta', r: ['lechuga'] },
+  { l: 'M', t: 'E', d: 'Mes del Día de la Hamburguesa', r: ['mayo'] },
+  { l: 'N', t: 'E', d: 'Las papas de acá', r: ['noisettes', 'noisette', 'nosetes', 'noaset', 'noisete', 'noisetes'] },
+  { l: 'O', t: 'E', d: 'Cómo se dice cebolla en inglés', r: ['onion'] },
+  { l: 'P', t: 'E', d: 'Artefacto para cocinar las hamburguesas', r: ['plancha'] },
+  { l: 'R', t: 'E', d: "Color que está prohibido usar en Shivo's", r: ['rojo'] },
+  { l: 'S', t: 'E', d: 'La marca de la mejor provoleta del país', r: ['santa rosa', 'santarosa'] },
   { l: 'T', t: 'E', d: 'La calle donde está el local', r: ['tinogasta'] },
-  { l: 'U', t: 'E', d: 'Cantidad de medallones que lleva una burger simple', r: ['uno', '1'] },
-  { l: 'V', t: 'E', d: 'La burger con tres medallones y cinco cheddar', r: ['vicio'] },
-  { l: 'Z', t: 'C', d: 'Comida italiana redonda que NO vendemos', r: ['pizza', 'piza'] }
+  { l: 'U', t: 'E', d: 'Cantidad de medallones que lleva una hamburguesa cuando es simple', r: ['uno', '1'] },
+  { l: 'V', t: 'E', d: 'La triple', r: ['vicio'] },
+  { l: 'Z', t: 'C', d: 'Harina y queso, placer total', r: ['pizza', 'piza'] }
 ];
 
 export const MEMES = [
