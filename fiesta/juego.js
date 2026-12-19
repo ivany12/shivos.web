@@ -308,5 +308,6 @@ export function botones(st) {
     if (g.estado === 'resumen') return [{ t: '🎉 Cerrar la noche', f: () => H.fin(), tipo: 'go' }];
   }
   if (s.fase === 'fin') return [{ t: 'Volver al inicio', f: () => H.lobby() }];
-  return [];
+  // Estado viejo o desconocido (por ejemplo, de una versión anterior): no dejar la pantalla trabada.
+  return [{ t: '↺ Volver al inicio', f: () => H.lobby(), tipo: 'go' }];
 }

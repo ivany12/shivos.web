@@ -113,7 +113,9 @@ if (P.get('mudo')) $('#sonido').remove();
 escuchar(s => { st = s; render(); });
 setInterval(tick, 200);
 
+let tocado = false;
 function pantalla(k, html) {
+  tocado = true;
   if (k === clave) return false;
   clave = k; $('#pantalla').innerHTML = html; return true;
 }
@@ -129,6 +131,11 @@ function barra() {
 function render() {
   if (!st) return;
   barra();
+  tocado = false;
+  dibujarFase();
+  if (!tocado) pantalla('raro', `<div class="col centro"><p class="sub">Tocá "Volver al inicio" abajo</p></div>`);
+}
+function dibujarFase() {
   const s = st.sala;
   if (!s) return pantalla('vacio', `<div class="col centro"><div class="titulo">SHIVO'S AWARDS 2026</div><p class="sub" style="margin-top:3vh">Tocá "Abrir la fiesta" abajo</p></div>`);
   if (s.fase === 'lobby') return lobby();
@@ -136,6 +143,7 @@ function render() {
   if (s.fase === 'rosco') return roscoTV(s);
   if (s.fase === 'meme') return meme(s);
   if (s.fase === 'regalos') return regalos(s);
+  if (!['lobby', 'basta', 'meme', 'rosco', 'regalos', 'fin'].includes(s.fase)) return pantalla('raro', `<div class="col centro"><p class="sub">Tocá "Volver al inicio" abajo</p></div>`);
   if (s.fase === 'fin') { pantalla('fin', `<div class="col centro"><div style="font-size:10vw">🍔🥂</div><div class="titulo">¡GRACIAS EQUIPO!</div><p class="sub" style="margin-top:2vh">Por este 2026. Vamos por más en el 2027.</p></div>`) && confeti(); }
 }
 
