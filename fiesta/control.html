@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="robots" content="noindex">
+<title>Control · Shivo's Awards</title>
+<link rel="icon" href="../favicon.png">
+<link rel="stylesheet" href="estilo.css">
+<style>
+  #app { max-width: 520px; margin: 0 auto; padding: 18px 16px 40px; }
+  h1 { font-family: HV; color: var(--y); font-size: 28px; }
+  .estado { background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 14px 16px; margin: 14px 0; font-size: 17px; line-height: 1.45; }
+  .estado b { color: var(--y); }
+  .ctl { flex-direction: column; }
+  .ctl button { width: 100%; padding: 20px; font-size: 24px; }
+  .reset { margin-top: 40px; width: 100%; color: var(--mut); text-decoration: underline; font-size: 15px; }
+</style>
+</head>
+<body>
+<div id="error" hidden></div>
+<div id="app">
+  <h1>CONTROL DE LA NOCHE</h1>
+  <div class="estado" id="estado">Conectando…</div>
+  <div class="ctl" id="ctl"></div>
+  <button class="reset" id="reset">Reiniciar todo (borra nombres, memes y votos)</button>
+</div>
+<script type="module">
+import { NOMBRES, REGALOS, FRASES, MEMES, idDe, nombreDe, escuchar, captionsRonda, H, botones, $, esc } from './juego.js';
+let st = null, k = '';
+escuchar(s => { st = s; render(); });
+
+function render() {
+  const s = st.sala;
+  const conect = NOMBRES.filter(n => st.j[idDe(n)]);
+  const ord = NOMBRES.filter(n => st.j[idDe(n)]?.rank?.length === REGALOS.length);
+  let txt = `Conectados: <b>${conect.length}/8</b> · Ordenaron regalos: <b>${ord.length}/8</b>`;
+  if (s?.fase === 'mimica' && s.m) {
+    txt += `<br>Mímica · Amarillo <b>${s.puntos?.A || 0}</b> · Azul <b>${s.puntos?.B || 0}</b>`;
+    if (s.m.actor) txt += `<br>Turno ${s.m.turno}: <b>${esc(nombreDe(s.m.actor))}</b> · Frase: ${esc(FRASES[s.m.frase] || '')}`;
+  }
+  if (s?.fase === 'meme' && s.r) txt += `<br>Meme <b>${s.r.n}/${MEMES.length}</b> · ${s.r.estado} · textos: <b>${captionsRonda(st, s.r.n).length}</b>`;
+  if (s?.fase === 'regalos' && s.g?.orden) txt += `<br>Regalos revelados: <b>${s.g.revelados}/${s.g.orden.length}</b>`;
+  const faltan = NOMBRES.filter(n => !st.j[idDe(n)]?.rank);
+  if (faltan.length && faltan.length < 8) txt += `<br><span class="mut">Faltan ordenar: ${faltan.map(esc).join(', ')}</span>`;
+  $('#estado').innerHTML = txt;
+  const bs = botones(st), nk = bs.map(b => b.t).join('|');
+  if (nk === k) return; k = nk;
+  $('#ctl').innerHTML = bs.map((b, i) => `<button data-i="${i}" class="${b.tipo || ''}">${esc(b.t)}</button>`).join('');
+  $('#ctl').querySelectorAll('button').forEach(el => el.onclick = () => { el.disabled = true; Promise.resolve(bs[+el.dataset.i].f()).finally(() => el.disabled = false); });
+}
+let seguro = false;
+$('#reset').onclick = async () => {
+  if (!seguro) { seguro = true; $('#reset').textContent = '¿Seguro? Tocá de nuevo para borrar todo'; $('#reset').style.color = 'var(--no)'; setTimeout(() => { seguro = false; $('#reset').textContent = 'Reiniciar todo (borra nombres, memes y votos)'; $('#reset').style.color = ''; }, 4000); return; }
+  seguro = false; $('#reset').textContent = 'Borrando…'; await H.reiniciar(); $('#reset').textContent = 'Listo, todo en cero';
+};
+</script>
+</body>
+</html>

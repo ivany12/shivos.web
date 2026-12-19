@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Shivo's Awards 2026 · Tele</title>
+<link rel="icon" href="../favicon.png">
+<link rel="stylesheet" href="estilo.css">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<style>
+  html, body { height: 100%; overflow: hidden; }
+  body { font-size: 1.6vw; }
+  #pantalla { position: absolute; inset: 0 0 9vh 0; display: flex; flex-direction: column; padding: 3vh 4vw; }
+  #barra { position: absolute; left: 0; right: 0; bottom: 0; height: 9vh; display: flex; align-items: center; justify-content: space-between; gap: 2vw; padding: 0 3vw; border-top: 1px solid #1e1e1e; background: #070707; }
+  #barra .ctl button { font-size: 1.3vw; padding: .7vw 1.4vw; }
+  #barra .marca { font-family: HV; color: var(--y); font-size: 1.6vw; white-space: nowrap; }
+  .titulo { font-family: HV; color: var(--y); font-size: 7vw; line-height: .95; }
+  .sub { font-family: BC; font-weight: 900; text-transform: uppercase; font-size: 3vw; line-height: 1.05; }
+  .gigante { font-family: BC; font-weight: 900; text-transform: uppercase; font-size: 9vw; line-height: .95; }
+  .fila { display: flex; gap: 4vw; flex: 1; min-height: 0; }
+  .col { flex: 1; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+  .qr { background: #fff; padding: 1vw; border-radius: 1.2vw; width: 22vw; height: 22vw; flex-shrink: 0; }
+  .qr img, .qr svg { width: 100% !important; height: 100% !important; display: block; }
+  .url { font-family: BC; font-weight: 900; font-size: 3.2vw; margin-top: 1.5vh; }
+  .grilla { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.4vw; }
+  .ficha { background: var(--card); border: .25vw solid var(--line); border-radius: 1.2vw; padding: 1.6vw 1.6vw; font-family: BC; font-weight: 900; font-size: 3vw; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; color: #444; transition: all .3s; }
+  .ficha.on { color: #fff; border-color: #444; }
+  .ficha.ok { border-color: var(--y); }
+  .ficha small { font-size: 1.6vw; color: var(--y); }
+  .equipos { display: flex; gap: 3vw; flex: 1; }
+  .eq { flex: 1; border-radius: 2vw; padding: 3vh 2.5vw; display: flex; flex-direction: column; }
+  .eq.A { background: #2a2300; border: .3vw solid var(--y); } .eq.B { background: #0b1d30; border: .3vw solid var(--b); }
+  .eq h3 { font-family: HV; font-size: 4vw; } .eq.A h3 { color: var(--y); } .eq.B h3 { color: var(--b); }
+  .eq .pts { font-family: HV; font-size: 9vw; line-height: 1; margin-top: auto; }
+  .eq li { list-style: none; font-family: BC; font-weight: 900; font-size: 3.2vw; text-transform: uppercase; line-height: 1.2; }
+  .marcador { font-family: BC; font-weight: 900; font-size: 2.6vw; text-transform: uppercase; }
+  .reloj { font-family: HV; font-size: 22vw; line-height: .85; color: var(--y); }
+  .reloj.poco { color: var(--no); animation: latir .5s infinite; }
+  .meme { position: relative; border-radius: 1.5vw; overflow: hidden; background: #000; height: 100%; display: flex; align-items: center; justify-content: center; }
+  .meme img { max-width: 100%; max-height: 100%; display: block; }
+  .meme .arriba { position: absolute; left: 3%; right: 3%; bottom: 4%; font-size: 3.6vw; }
+  .chips { display: flex; flex-wrap: wrap; gap: 1vw; margin-top: 2vh; }
+  .chip { padding: .6vw 1.3vw; border-radius: 99px; background: #1b1b1b; color: #555; font-family: BC; font-weight: 900; font-size: 2vw; text-transform: uppercase; }
+  .chip.on { background: var(--y); color: #000; }
+  .caps { display: grid; gap: 1.2vh; overflow: hidden; }
+  .cap { background: var(--card); border: .2vw solid var(--line); border-radius: 1vw; padding: 1.4vh 1.4vw; font-family: BC; font-weight: 700; font-size: 2.3vw; line-height: 1.1; display: flex; gap: 1.2vw; align-items: baseline; }
+  .cap b { color: var(--y); font-family: HV; font-size: 2vw; }
+  .cap .autor { margin-left: auto; color: var(--mut); font-size: 1.7vw; white-space: nowrap; text-transform: uppercase; }
+  .cap.gana { border-color: var(--y); background: #2a2300; }
+  .caps.compacta .cap { font-size: 1.75vw; padding: .9vh 1.2vw; }
+  .caps.compacta .cap b { font-size: 1.6vw; }
+  .caps.compacta .cap .autor { font-size: 1.4vw; }
+  .podio { display: flex; align-items: flex-end; justify-content: center; gap: 2vw; flex: 1; min-height: 0; margin-top: 2vh; }
+  .podio div { width: 18vw; border-radius: 1.5vw 1.5vw 0 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 2vh; font-family: BC; font-weight: 900; text-transform: uppercase; }
+  .podio .n { font-size: 3vw; } .podio .p { font-family: HV; font-size: 5vw; } .podio span:last-child { font-size: 1.8vw; }
+  .gift { font-family: HV; color: var(--y); font-size: 8vw; line-height: 1; }
+  .lista-reg { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.2vw; }
+  .lista-reg div { background: var(--card); border-radius: 1vw; padding: 1.4vw; font-family: BC; font-weight: 700; font-size: 2vw; }
+  .lista-reg b { font-weight: 900; text-transform: uppercase; display: block; font-size: 2.4vw; }
+  #sonido { position: fixed; inset: 0; background: rgba(0,0,0,.88); display: flex; align-items: center; justify-content: center; flex-direction: column; z-index: 80; cursor: pointer; }
+  #sonido div { font-family: HV; color: var(--y); font-size: 5vw; }
+  #sonido p { font-size: 2vw; margin-top: 2vh; color: var(--mut); }
+  .centro { text-align: center; align-items: center; }
+</style>
+</head>
+<body>
+<div id="error" hidden></div>
+<div id="sonido"><div>SHIVO'S AWARDS 2026</div><p>Tocá en cualquier lado para empezar (activa sonido y pantalla completa)</p></div>
+<div id="pantalla"></div>
+<div id="barra"><span class="marca">SHIVO'S AWARDS 2026</span><div class="ctl" id="ctl"></div></div>
+<script type="module">
+import { SALA, NOMBRES, REGALOS, FRASES, MEMES, DUR, idDe, nombreDe, escuchar, restante, captionsRonda, votosRonda, puntosMeme, puestoDe, H, botones, $, esc, mezclar } from './juego.js';
+
+let st = null, clave = '', ctlClave = '';
+const P = new URLSearchParams(location.search);
+const urlJugar = (() => {
+  const u = new URL('./', location.href);
+  if (SALA !== 'awards2026') u.searchParams.set('s', SALA);
+  if (P.get('emu')) u.searchParams.set('emu', 1);
+  return u.href;
+})();
+
+$('#sonido').onclick = () => { audio(); document.documentElement.requestFullscreen?.().catch(() => { }); $('#sonido').remove(); };
+if (P.get('mudo')) $('#sonido').remove();
+
+escuchar(s => { st = s; render(); });
+setInterval(tick, 200);
+
+function pantalla(k, html) {
+  if (k === clave) return false;
+  clave = k; $('#pantalla').innerHTML = html; return true;
+}
+function barra() {
+  const bs = st ? botones(st) : [];
+  const k = bs.map(b => b.t).join('|');
+  if (k === ctlClave) return;
+  ctlClave = k;
+  $('#ctl').innerHTML = bs.map((b, i) => `<button data-i="${i}" class="${b.tipo || ''}">${esc(b.t)}</button>`).join('');
+  $('#ctl').querySelectorAll('button').forEach(el => el.onclick = () => { el.disabled = true; Promise.resolve(bs[+el.dataset.i].f()).finally(() => { el.disabled = false; }); });
+}
+
+function render() {
+  if (!st) return;
+  barra();
+  const s = st.sala;
+  if (!s) return pantalla('vacio', `<div class="col centro"><div class="titulo">SHIVO'S AWARDS 2026</div><p class="sub" style="margin-top:3vh">Tocá "Abrir la fiesta" abajo</p></div>`);
+  if (s.fase === 'lobby') return lobby();
+  if (s.fase === 'mimica') return mimica(s);
+  if (s.fase === 'meme') return meme(s);
+  if (s.fase === 'regalos') return regalos(s);
+  if (s.fase === 'fin') { pantalla('fin', `<div class="col centro"><div style="font-size:10vw">🍔🥂</div><div class="titulo">¡GRACIAS EQUIPO!</div><p class="sub" style="margin-top:2vh">Por este 2026. Vamos por más en el 2027.</p></div>`) && confeti(); }
+}
+
+function fichas(marca) {
+  return NOMBRES.map(n => { const j = st.j[idDe(n)]; const ok = marca(j);
+    return `<div class="ficha ${j ? 'on' : ''} ${ok ? 'ok' : ''}">${esc(n)}<small>${ok ? '🎁 ✓' : j ? 'adentro' : ''}</small></div>`; }).join('');
+}
+function lobby() {
+  const k = 'lobby-' + NOMBRES.map(n => { const j = st.j[idDe(n)]; return j ? (j.rank?.length ? 2 : 1) : 0; }).join('');
+  if (!pantalla(k, `<div class="fila">
+      <div class="col"><div class="titulo">SHIVO'S<br>AWARDS<br>2026</div>
+        <p class="sub" style="margin-top:3vh">Escaneá con el celu 👇</p>
+        <div style="display:flex;gap:2vw;align-items:flex-end;margin-top:2vh"><div class="qr" id="qr"></div>
+        <div><div class="url">${esc(urlJugar.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</div><p class="mut" style="font-size:1.6vw;margin-top:1vh">Ponés tu nombre y ordenás los regalos.<br>Sin registrarte.</p></div></div>
+      </div>
+      <div class="col"><div class="grilla">${fichas(j => j?.rank?.length === REGALOS.length)}</div></div>
+    </div>`)) return;
+  qr($('#qr'), urlJugar);
+}
+function qr(el, txt) {
+  if (!window.qrcode) { el.innerHTML = '<p style="color:#000;font-size:1.4vw">Cargando QR…</p>'; return setTimeout(() => qr(el, txt), 500); }
+  const q = qrcode(0, 'M'); q.addData(txt); q.make(); el.innerHTML = q.createSvgTag({ scalable: true, margin: 0 });
+}
+
+/* ───── Mímica ───── */
+const nomEq = e => e === 'A' ? 'Amarillo' : 'Azul';
+const color = e => e === 'A' ? 'var(--y)' : 'var(--b)';
+function marcador(s) { return `<div class="marcador"><span class="y">Amarillo ${s.puntos?.A || 0}</span> &nbsp;·&nbsp; <span style="color:var(--b)">Azul ${s.puntos?.B || 0}</span></div>`; }
+function mimica(s) {
+  const m = s.m || {};
+  if (m.estado === 'equipos' || m.estado === 'podio') {
+    const a = s.puntos?.A || 0, b = s.puntos?.B || 0, gan = a === b ? null : a > b ? 'A' : 'B';
+    const titulo = m.estado === 'podio' ? (gan ? `<div class="titulo" style="color:${color(gan)}">¡GANÓ EL ${nomEq(gan).toUpperCase()}!</div>` : `<div class="titulo">¡EMPATE!</div>`) : `<div class="titulo" style="font-size:5vw">DÍGALO CON MÍMICA</div><p class="sub mut" style="font-size:2vw;margin:1vh 0 3vh">La frase le llega solo al que actúa. Su equipo adivina a los gritos. Sin hablar, sin señalar cosas. 60 segundos.</p>`;
+    pantalla('m-' + m.estado + JSON.stringify(s.equipos) + a + b, `${titulo}
+      <div class="equipos" style="margin-top:2vh">${['A', 'B'].map(e => `<div class="eq ${e}"><h3>${nomEq(e).toUpperCase()}</h3><ul>${(s.equipos?.[e] || []).map(id => `<li>${esc(nombreDe(id))}</li>`).join('')}</ul>${m.estado === 'podio' ? `<div class="pts">${s.puntos?.[e] || 0}</div>` : ''}</div>`).join('')}</div>`) && m.estado === 'podio' && (confeti(), fanfarria());
+    return;
+  }
+  if (m.estado === 'listo') return pantalla('m-l-' + m.k, `<div class="col centro">
+      <p class="sub" style="color:${color(m.equipo)}">Equipo ${nomEq(m.equipo)}</p>
+      <div class="gigante pop">LE TOCA A ${esc(nombreDe(m.actor).toUpperCase())}</div>
+      <p class="sub mut" style="margin-top:3vh;font-size:2.4vw">Mirá tu celu 🤫 · Cuando estés, tocá "¡Arranco!"</p>
+      <div style="margin-top:4vh">${marcador(s)}</div></div>`);
+  if (m.estado === 'jugando') return pantalla('m-j-' + m.k, `<div class="fila" style="align-items:center">
+      <div class="col"><p class="sub" style="color:${color(m.equipo)}">Equipo ${nomEq(m.equipo)}</p><div class="gigante" style="font-size:7vw">ACTÚA ${esc(nombreDe(m.actor).toUpperCase())}</div><div style="margin-top:4vh">${marcador(s)}</div></div>
+      <div class="col centro"><div class="reloj" id="reloj">${DUR.mimica}</div></div></div>`);
+  if (m.estado === 'fin') { pantalla('m-f-' + m.k + m.ok, `<div class="col centro">
+      <div class="titulo pop" style="color:${m.ok ? 'var(--ok)' : 'var(--no)'}">${m.ok ? '¡ADIVINARON! +1' : '¡TIEMPO!'}</div>
+      <p class="sub mut" style="margin-top:3vh;font-size:2.2vw">La frase era</p>
+      <div class="gigante" style="font-size:5vw;max-width:85vw">${esc(FRASES[m.frase])}</div>
+      <div style="margin-top:4vh">${marcador(s)}</div></div>`) && (m.ok ? (aplauso(), confeti(40)) : bocina()); return; }
+}
+
+/* ───── Memes ───── */
+const presentes = () => NOMBRES.map(idDe).filter(id => st.j[id]);
+const ordenes = {};
+function ordenEstable(lista, k) { const o = ordenes[k] || (ordenes[k] = {}); lista.forEach(c => { if (!(c.pid in o)) o[c.pid] = Math.random(); }); return lista.slice().sort((a, b) => o[a.pid] - o[b.pid]); }
+function meme(s) {
+  const r = s.r, M = MEMES[r.n - 1];
+  if (r.estado === 'escribiendo') {
+    const mandaron = captionsRonda(st, r.n).map(c => c.pid);
+    return pantalla('me-e-' + r.k + mandaron.join(), `<div class="fila">
+      <div class="col" style="flex:1.3"><div class="meme"><img src="${M.img}" alt=""></div></div>
+      <div class="col"><p class="sub mut" style="font-size:2vw">Meme ${r.n} de ${MEMES.length}</p><div class="sub y" style="font-size:3.4vw;margin:1vh 0 2vh">${esc(M.pista)}</div>
+        <p class="mut" style="font-size:1.8vw">Escribilo desde el celu. Es anónimo hasta el final.</p>
+        <div class="chips">${presentes().map(id => `<span class="chip ${mandaron.includes(id) ? 'on' : ''}">${esc(nombreDe(id))}</span>`).join('')}</div>
+        <div class="reloj" id="reloj" style="font-size:10vw;margin-top:3vh">${DUR.meme}</div></div></div>`);
+  }
+  if (r.estado === 'votando' || r.estado === 'resultado') {
+    const caps = ordenEstable(captionsRonda(st, r.n), r.n);
+    const cuenta = votosRonda(st, r.n);
+    if (r.estado === 'votando') {
+      const votaron = Object.values(st.v).filter(v => v.r === r.n).length;
+      return pantalla('me-v-' + r.k + caps.length + '-' + votaron, `<div class="fila">
+        <div class="col" style="flex:.8"><div class="meme"><img src="${M.img}" alt=""></div><p class="sub" style="font-size:2.2vw;margin-top:2vh">¡A votar desde el celu! <span class="mut">${votaron}/${presentes().length}</span></p><div class="reloj" id="reloj" style="font-size:7vw">${DUR.voto}</div></div>
+        <div class="col"><div class="caps ${caps.length > 5 ? 'compacta' : ''}">${caps.map((c, i) => `<div class="cap subir" style="animation-delay:${i * .15}s"><b>${i + 1}</b>${esc(c.txt)}</div>`).join('') || '<p class="sub">Nadie mandó nada 😅</p>'}</div></div></div>`);
+    }
+    const lista = caps.slice().sort((a, b) => (cuenta[b.pid] || 0) - (cuenta[a.pid] || 0));
+    const top = lista[0], max = top ? (cuenta[top.pid] || 0) : 0;
+    const ganadores = lista.filter(c => (cuenta[c.pid] || 0) === max && max > 0);
+    pantalla('me-r-' + r.n, `<div class="fila">
+        <div class="col" style="flex:1.2"><div class="meme">${top ? `<img src="${M.img}" alt=""><div class="arriba meme-txt pop">${esc(top.txt)}</div>` : ''}</div>
+          ${max ? `<p class="sub" style="margin-top:2vh">👑 ${ganadores.map(c => esc(nombreDe(c.pid).toUpperCase())).join(', ').replace(/, ([^,]*)$/, ' y $1')} <span class="y">· ${max} voto${max > 1 ? 's' : ''}</span></p>` : '<p class="sub" style="margin-top:2vh">Nadie votó 🙃</p>'}</div>
+        <div class="col"><div class="caps ${lista.length > 5 ? 'compacta' : ''}">${lista.map(c => `<div class="cap ${ganadores.includes(c) ? 'gana' : ''}"><b>${cuenta[c.pid] || 0}</b>${esc(c.txt)}<span class="autor">${esc(nombreDe(c.pid))}</span></div>`).join('')}</div></div></div>`) && max && (aplauso(), confeti(60));
+    return;
+  }
+  if (r.estado === 'ranking') {
+    const p = puntosMeme(st), rk = NOMBRES.map(idDe).filter(id => st.j[id]).sort((a, b) => (p[b] || 0) - (p[a] || 0));
+    const alto = [82, 62, 46], ordenP = [1, 0, 2];
+    pantalla('me-rk', `<div class="titulo centro" style="font-size:5vw;text-align:center">EL MÁS GRACIOSO DE SHIVO'S</div>
+      <div class="podio">${ordenP.map(i => rk[i] ? `<div style="height:${alto[i]}%;background:${i === 0 ? 'var(--y)' : '#2a2a2a'};color:${i === 0 ? '#000' : '#fff'}"><span class="p">${i + 1}°</span><span class="n">${esc(nombreDe(rk[i]))}</span><span>${p[rk[i]] || 0} votos</span></div>` : '').join('')}</div>
+      <p class="centro mut" style="text-align:center;font-size:1.8vw;margin-top:1vh">${rk.slice(3).map((id, i) => `${i + 4}° ${esc(nombreDe(id))} (${p[id] || 0})`).join(' · ')}</p>`) && (fanfarria(), confeti());
+  }
+}
+
+/* ───── Regalos ───── */
+let suspenso = null;
+function regalos(s) {
+  const g = s.g || {};
+  if (g.estado === 'espera') return pantalla('g-e-' + NOMBRES.map(n => st.j[idDe(n)]?.rank?.length ? 1 : 0).join(''), `
+    <div class="titulo" style="font-size:5.5vw">🎁 LOS REGALOS</div>
+    <p class="sub mut" style="font-size:2vw;margin:1vh 0 3vh">Cada uno ordenó los 8 regalos en su celu. Ahora armamos el reparto que deja a todos lo más conformes posible.</p>
+    <div class="grilla" style="grid-template-columns:repeat(4,1fr)">${fichas(j => j?.rank?.length === REGALOS.length)}</div>`);
+  if (g.estado === 'listo') return pantalla('g-l', `<div class="col centro"><div style="font-size:10vw">🎁</div><div class="titulo" style="font-size:6vw">¡REPARTO LISTO!</div><p class="sub mut" style="margin-top:2vh;font-size:2.2vw">Revelamos uno por uno</p></div>`);
+  if (g.estado === 'revelando') {
+    const id = g.orden[g.revelados - 1], gi = g.asign[id], R = REGALOS[gi], pu = puestoDe(st, id, gi);
+    const prev = g.orden.slice(0, g.revelados - 1);
+    if (pantalla('g-r-' + g.k, `<div class="fila"><div class="col centro" style="flex:2">
+        <p class="sub">🎁 ${esc(nombreDe(id).toUpperCase())} SE LLEVA…</p>
+        <div id="rev" style="min-height:30vh;display:flex;flex-direction:column;align-items:center;justify-content:center"><div style="font-size:12vw" class="latir">🥁</div></div></div>
+        <div class="col" style="justify-content:flex-start">${prev.map(p => `<div class="cap" style="font-size:1.8vw;margin-bottom:1vh"><b style="font-size:1.6vw">${REGALOS[g.asign[p]].e}</b>${esc(nombreDe(p))}<span class="autor">${esc(REGALOS[g.asign[p]].n)}</span></div>`).join('')}</div></div>`)) {
+      redoble();
+      clearTimeout(suspenso);
+      suspenso = setTimeout(() => {
+        const el = document.getElementById('rev'); if (!el) return;
+        el.innerHTML = `<div style="font-size:11vw" class="pop">${R.e}</div><div class="gift pop">${esc(R.n.toUpperCase())}</div><p class="sub y" style="margin-top:2vh">${pu === 1 ? '¡SU PRIMERA OPCIÓN! 🎉' : pu ? `Era su opción n° ${pu}` : ''}</p>`;
+        platillo(); confeti(pu === 1 ? 140 : 70);
+      }, 2600);
+    }
+    return;
+  }
+  if (g.estado === 'resumen') {
+    const primeras = g.orden.filter(id => puestoDe(st, id, g.asign[id]) === 1).length;
+    pantalla('g-s', `<div class="titulo" style="font-size:5vw">🎁 ASÍ QUEDÓ</div>
+      <p class="sub y" style="font-size:2.4vw;margin:1vh 0 3vh">${primeras} de ${g.orden.length} se llevaron su primera opción</p>
+      <div class="lista-reg">${g.orden.map(id => { const R = REGALOS[g.asign[id]], pu = puestoDe(st, id, g.asign[id]); return `<div><b>${esc(nombreDe(id))}</b>${R.e} ${esc(R.n)} <span class="mut">${pu ? '· ' + pu + '° opción' : ''}</span></div>`; }).join('')}</div>`) && confeti();
+  }
+}
+
+/* ───── Reloj y avances automáticos (solo la tele los hace) ───── */
+let auto = '';
+function tick() {
+  if (!st?.sala) return;
+  const s = st.sala; let seg = null, total = 0;
+  if (s.fase === 'mimica' && s.m?.estado === 'jugando') { seg = restante(s.m.k, DUR.mimica); if (seg === 0) unaVez('t' + s.m.k, () => H.tiempo(st)); }
+  if (s.fase === 'meme' && s.r?.estado === 'escribiendo') {
+    seg = restante(s.r.k, DUR.meme);
+    const todos = presentes().length && presentes().every(id => st.c[s.r.n + '_' + id]?.txt);
+    if (seg === 0 || todos) unaVez('w' + s.r.k, () => setTimeout(() => st.sala.r.estado === 'escribiendo' && H.aVotar(st), todos ? 1500 : 0));
+  }
+  if (s.fase === 'meme' && s.r?.estado === 'votando') {
+    seg = restante(s.r.k, DUR.voto);
+    const conTexto = new Set(captionsRonda(st, s.r.n).map(c => c.pid));
+    // Votan todos los que tienen a quién votar (si el único texto es el propio, no puede votar).
+    const deben = presentes().filter(id => [...conTexto].some(a => a !== id));
+    const todos = deben.length > 0 && deben.every(id => st.v[s.r.n + '_' + id]?.a);
+    if (seg === 0 || todos) unaVez('v' + s.r.k, () => setTimeout(() => st.sala.r.estado === 'votando' && H.resultado(st), todos ? 1500 : 0));
+  }
+  const el = document.getElementById('reloj');
+  if (el && seg != null) {
+    if (el.textContent !== String(seg)) { el.textContent = seg; if (seg <= 5 && seg > 0) bip(seg); }
+    el.classList.toggle('poco', seg <= 10);
+  }
+}
+function unaVez(k, f) { if (auto.includes('|' + k + '|')) return; auto += '|' + k + '|'; f(); }
+
+/* ───── Efectos ───── */
+function confeti(n = 100) {
+  const c = document.createElement('div'); c.className = 'confeti';
+  const cols = ['#F1BB00', '#fff', '#4ea3ff', '#ff5a4e', '#3ddc84'];
+  for (let i = 0; i < n; i++) { const p = document.createElement('i'); p.style.left = Math.random() * 100 + 'vw'; p.style.background = cols[i % cols.length]; p.style.animationDuration = 2 + Math.random() * 2.5 + 's'; p.style.animationDelay = Math.random() * .8 + 's'; c.appendChild(p); }
+  document.body.appendChild(c); setTimeout(() => c.remove(), 6000);
+}
+let ac = null;
+function audio() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) { } }
+function tono(f, t0, d, tipo = 'square', v = .12) { if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(); o.type = tipo; o.frequency.value = f; g.gain.setValueAtTime(v, ac.currentTime + t0); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + t0 + d); o.connect(g).connect(ac.destination); o.start(ac.currentTime + t0); o.stop(ac.currentTime + t0 + d + .02); }
+function ruido(t0, d, v = .3) { if (!ac) return; const b = ac.createBuffer(1, ac.sampleRate * d, ac.sampleRate), x = b.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / x.length); const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = v; s.connect(g).connect(ac.destination); s.start(ac.currentTime + t0); }
+const bip = s => tono(s === 1 ? 1100 : 880, 0, .12);
+const bocina = () => { tono(150, 0, .9, 'sawtooth', .2); tono(156, 0, .9, 'sawtooth', .15); };
+const aplauso = () => { for (let i = 0; i < 18; i++) ruido(i * .07 + Math.random() * .05, .06, .25); [523, 659, 784, 1046].forEach((f, i) => tono(f, i * .1, .25, 'triangle', .15)); };
+const fanfarria = () => [[523, 0], [523, .15], [523, .3], [659, .45], [784, .75], [659, 1], [784, 1.15], [1046, 1.4]].forEach(([f, t]) => tono(f, t, .3, 'triangle', .18));
+const redoble = () => { for (let i = 0; i < 40; i++) ruido(i * .06, .05, .15 + i * .006); };
+const platillo = () => { ruido(0, 1.2, .5); tono(784, 0, .5, 'triangle', .15); tono(1046, .12, .6, 'triangle', .15); };
+</script>
+</body>
+</html>

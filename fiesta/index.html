@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="robots" content="noindex">
+<title>Shivo's Awards 2026</title>
+<link rel="icon" href="../favicon.png">
+<link rel="stylesheet" href="estilo.css">
+<style>
+  body { min-height: 100dvh; }
+  #app { max-width: 520px; margin: 0 auto; padding: 18px 16px calc(28px + env(safe-area-inset-bottom)); }
+  header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  header .logo { font-family: HV; color: var(--y); font-size: 22px; }
+  header .yo { font-family: BC; font-weight: 700; font-size: 16px; color: var(--mut); }
+  header .yo b { color: #fff; }
+  h1 { font-family: HV; font-size: 38px; line-height: 1; color: var(--y); margin-bottom: 8px; }
+  h2 { font-family: BC; font-weight: 900; font-size: 30px; line-height: 1.05; text-transform: uppercase; margin-bottom: 10px; }
+  p { font-size: 17px; line-height: 1.4; }
+  .nombres { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+  .nombres button { background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 22px 8px; font-family: BC; font-weight: 900; font-size: 30px; text-transform: uppercase; }
+  .nombres button.tomado { opacity: .45; }
+  .nombres button:active { border-color: var(--y); }
+  .big { width: 100%; background: var(--y); color: #000; border-radius: 16px; padding: 18px; font-family: BC; font-weight: 900; font-size: 26px; text-transform: uppercase; margin-top: 14px; }
+  .big:disabled { opacity: .35; }
+  .link { display: block; margin: 14px auto 0; color: var(--mut); text-decoration: underline; font-size: 15px; }
+  .regalos { display: grid; gap: 8px; margin-top: 14px; }
+  .regalos button { display: flex; align-items: center; gap: 12px; background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; text-align: left; font-size: 19px; font-weight: 500; }
+  .regalos button .e { font-size: 26px; width: 34px; text-align: center; }
+  .regalos button .n { flex: 1; }
+  .regalos button .num { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-family: BC; font-weight: 900; font-size: 22px; border: 2px dashed #444; color: #555; }
+  .regalos button.on { border-color: var(--y); }
+  .regalos button.on .num { background: var(--y); color: #000; border: 0; }
+  .card { background: var(--card); border: 2px solid var(--line); border-radius: 18px; padding: 18px; margin-top: 14px; }
+  .reloj { font-family: HV; font-size: 64px; color: var(--y); text-align: center; line-height: 1; margin: 10px 0; }
+  .reloj.poco { color: var(--no); }
+  .frase { font-family: BC; font-weight: 900; font-size: 40px; line-height: 1.05; text-transform: uppercase; text-align: center; padding: 26px 10px; }
+  .tapa { width: 100%; min-height: 170px; border-radius: 18px; border: 3px dashed var(--y); color: var(--y); font-family: BC; font-weight: 900; font-size: 28px; text-transform: uppercase; margin-top: 14px; }
+  .equipo { display: inline-block; padding: 4px 12px; border-radius: 999px; font-family: BC; font-weight: 900; text-transform: uppercase; font-size: 18px; }
+  .eqA { background: var(--y); color: #000; } .eqB { background: var(--b); color: #000; }
+  .foto { position: relative; border-radius: 14px; overflow: hidden; background: #000; }
+  .foto img { display: block; width: 100%; max-height: 42vh; object-fit: contain; }
+  textarea { width: 100%; min-height: 96px; margin-top: 12px; background: #000; color: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 14px; font: 600 22px BC, sans-serif; resize: none; }
+  textarea:focus { outline: none; border-color: var(--y); }
+  .cuenta { text-align: right; color: var(--mut); font-size: 14px; margin-top: 4px; }
+  .opciones { display: grid; gap: 8px; margin-top: 12px; }
+  .opciones button { background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 16px; text-align: left; font-family: BC; font-weight: 700; font-size: 22px; line-height: 1.15; }
+  .opciones button.on { border-color: var(--y); background: #2a2300; }
+  .centro { text-align: center; }
+  .emoji { font-size: 70px; text-align: center; margin: 12px 0; }
+  .gift { font-family: HV; font-size: 44px; color: var(--y); text-align: center; line-height: 1.05; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div id="error" hidden></div>
+<div id="app"><p class="mut centro" style="margin-top:40vh">Conectando…</p></div>
+<script type="module">
+import { SALA, NOMBRES, REGALOS, FRASES, MEMES, DUR, idDe, nombreDe, sub, escuchar, restante, captionsRonda, votosRonda, puntosMeme, puestoDe, H, $, esc, mezclar } from './juego.js';
+import { setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+const KEY = 'fiesta-yo-' + SALA;
+let yo = localStorage.getItem(KEY);
+let st = null, claveVista = '';
+let orden = [];          // regalos tocados en orden (índices)
+let editandoRegalos = false;
+let borrador = '';        // texto del meme mientras escribe
+
+escuchar(s => { st = s; render(); });
+setInterval(() => tick(), 250);
+
+function elegir(id) {
+  yo = id; localStorage.setItem(KEY, id);
+  setDoc(sub('j', id), { nombre: nombreDe(id), t: Date.now() }, { merge: true });
+  claveVista = ''; render();
+}
+
+function cab() {
+  return `<header><span class="logo">SHIVO'S AWARDS</span>${yo ? `<span class="yo">Sos <b>${esc(nombreDe(yo).toUpperCase())}</b></span>` : ''}</header>`;
+}
+
+function pantalla(clave, html, despues) {
+  if (clave === claveVista) return false;
+  claveVista = clave;
+  $('#app').innerHTML = cab() + html;
+  despues && despues();
+  return true;
+}
+
+function render() {
+  if (!st) return;
+  const s = st.sala;
+  if (!yo || !NOMBRES.map(idDe).includes(yo)) return vistaNombre();
+  // Si otro celu "borró" al jugador (reinicio), lo vuelve a anotar.
+  if (!st.j[yo] && s) setDoc(sub('j', yo), { nombre: nombreDe(yo), t: Date.now() }, { merge: true });
+  if (!s) return pantalla('nada', `<h1>Ya casi</h1><p>Esperá que Ivan abra la fiesta en la tele.</p>`);
+  const yaOrdeno = st.j[yo]?.rank?.length === REGALOS.length;
+  const puedeOrdenar = s.fase !== 'regalos' || (s.g?.estado === 'espera');
+  if ((!yaOrdeno || editandoRegalos) && puedeOrdenar && (s.fase === 'lobby' || s.fase === 'regalos' || editandoRegalos)) return vistaRegalos();
+  if (s.fase === 'lobby') return pantalla('lobby', `
+    <div class="emoji">🍔</div><h1 class="centro">¡Adentro!</h1>
+    <p class="centro">Ya ordenaste los regalos. Ahora mirá la tele, que en un toque arrancamos.</p>
+    <button class="link" id="cambiar">Cambiar el orden de los regalos</button>`, () => $('#cambiar').onclick = () => { editandoRegalos = true; orden = (st.j[yo].rank || []).slice(); claveVista = ''; render(); });
+  if (s.fase === 'mimica') return vistaMimica(s);
+  if (s.fase === 'meme') return vistaMeme(s);
+  if (s.fase === 'regalos') return vistaRegalo(s);
+  if (s.fase === 'fin') return pantalla('fin', `<div class="emoji">🥂</div><h1 class="centro">¡Gracias por este año!</h1><p class="centro">Que el 2027 venga con menos pedidos de Rappi juntos.</p>`);
+}
+
+function vistaNombre() {
+  const tomados = st ? Object.keys(st.j) : [];
+  pantalla('nombre-' + tomados.join(), `
+    <h1>¿Quién sos?</h1><p class="mut">Tocá tu nombre. Nada de registrarse.</p>
+    <div class="nombres">${NOMBRES.map(n => `<button data-id="${idDe(n)}" class="${tomados.includes(idDe(n)) ? 'tomado' : ''}">${esc(n)}</button>`).join('')}</div>`,
+    () => document.querySelectorAll('.nombres button').forEach(b => b.onclick = () => {
+      if (b.classList.contains('tomado') && !confirmar(b)) return;
+      elegir(b.dataset.id);
+    }));
+}
+function confirmar(b) {
+  if (b.dataset.seguro) return true;
+  b.dataset.seguro = 1; b.textContent = '¿Seguro? Tocá de nuevo'; b.style.fontSize = '20px';
+  return false;
+}
+
+/* ───── Regalos: tocar en orden de preferencia ───── */
+function vistaRegalos() {
+  const clave = 'reg-' + orden.join('.');
+  pantalla(clave, `
+    <h1>Los regalos</h1>
+    <p>Tocalos <b class="y">en orden</b>: primero el que más querés y último el que menos. Con lo de todos armamos el reparto para que cada uno se lleve lo que más quiere.</p>
+    <div class="regalos">${REGALOS.map((g, i) => {
+      const p = orden.indexOf(i);
+      return `<button data-i="${i}" class="${p >= 0 ? 'on' : ''}"><span class="e">${g.e}</span><span class="n">${esc(g.n)}</span><span class="num">${p >= 0 ? p + 1 : ''}</span></button>`;
+    }).join('')}</div>
+    <button class="big" id="guardar" ${orden.length === REGALOS.length ? '' : 'disabled'}>${orden.length === REGALOS.length ? 'Listo, guardar' : `Faltan ${REGALOS.length - orden.length}`}</button>
+    ${orden.length ? '<button class="link" id="borrar">Empezar de nuevo</button>' : ''}`,
+    () => {
+      document.querySelectorAll('.regalos button').forEach(b => b.onclick = () => {
+        const i = +b.dataset.i, p = orden.indexOf(i);
+        if (p >= 0) orden = orden.slice(0, p); else orden.push(i);
+        if (orden.length === REGALOS.length - 1) orden.push(REGALOS.findIndex((_, k) => !orden.includes(k)));
+        render();
+      });
+      $('#guardar').onclick = async () => {
+        if (orden.length !== REGALOS.length) return;
+        $('#guardar').disabled = true; $('#guardar').textContent = 'Guardando…';
+        await setDoc(sub('j', yo), { nombre: nombreDe(yo), rank: orden, t: Date.now() }, { merge: true });
+        editandoRegalos = false; claveVista = ''; render();
+      };
+      const br = $('#borrar'); if (br) br.onclick = () => { orden = []; render(); };
+    });
+}
+
+/* ───── Mímica ───── */
+let fraseVisible = '';
+function equipoDe(s, id) { return s.equipos?.A?.includes(id) ? 'A' : s.equipos?.B?.includes(id) ? 'B' : null; }
+const nombreEq = e => e === 'A' ? 'Amarillo' : 'Azul';
+function vistaMimica(s) {
+  const m = s.m || {}, mio = equipoDe(s, yo), soyActor = m.actor === yo;
+  const chip = e => `<span class="equipo eq${e}">Equipo ${nombreEq(e)}</span>`;
+  if (m.estado === 'equipos') return pantalla('m-eq-' + mio + (s.equipos?.[mio] || []).join(), `
+    <h2>Dígalo con mímica</h2>${mio ? chip(mio) : ''}
+    <div class="card"><p class="mut">Tu equipo</p><h2 style="margin-top:6px">${(s.equipos?.[mio] || []).map(nombreDe).map(esc).join(' · ')}</h2></div>
+    <p class="mut" style="margin-top:14px">Cuando te toque actuar, la frase te aparece solo a vos acá. Tu equipo adivina a los gritos. Nada de hablar ni señalar cosas.</p>`);
+  if (m.estado === 'listo' && soyActor) {
+    const visto = fraseVisible === m.k + m.frase;
+    return pantalla('m-listo-actor-' + m.k + '-' + m.frase + '-' + visto + '-' + m.cambio, `
+      <h2>¡Te toca actuar!</h2>${chip(m.equipo)}
+      ${visto ? `<div class="card"><div class="frase">${esc(FRASES[m.frase])}</div></div>
+        <button class="big" id="go">¡Arranco! ⏱</button>
+        ${m.cambio ? '' : '<button class="link" id="otra">No la entiendo, dame otra (una sola vez)</button>'}`
+        : `<button class="tapa" id="ver">Tapá la pantalla<br>y tocá para ver la frase</button>`}`,
+      () => {
+        const v = $('#ver'); if (v) v.onclick = () => { fraseVisible = m.k + m.frase; claveVista = ''; render(); };
+        const g = $('#go'); if (g) g.onclick = () => H.arrancarMimica(st);
+        const o = $('#otra'); if (o) o.onclick = () => H.otraFrase(st);
+      });
+  }
+  if (m.estado === 'listo') return pantalla('m-listo-' + m.k, `
+    <h2>Se prepara ${esc(nombreDe(m.actor).toUpperCase())}</h2>${chip(m.equipo)}
+    <p style="margin-top:14px">${m.equipo === mio ? '¡Es de tu equipo! Preparate para adivinar a los gritos.' : 'Es del otro equipo. Vos mirá y disfrutá.'}</p>`);
+  if (m.estado === 'jugando') return pantalla('m-jug-' + m.k + soyActor, `
+    <h2>${soyActor ? '¡Actuá!' : 'Actúa ' + esc(nombreDe(m.actor).toUpperCase())}</h2>${chip(m.equipo)}
+    <div class="reloj" id="reloj"></div>
+    ${soyActor ? `<div class="card"><div class="frase">${esc(FRASES[m.frase])}</div></div>` : `<p class="centro">${m.equipo === mio ? '¡Adiviná a los gritos!' : 'Silencio, que juega el otro equipo 🤫'}</p>`}`);
+  if (m.estado === 'fin') return pantalla('m-fin-' + m.k + m.ok, `
+    <div class="emoji">${m.ok ? '🎉' : '⌛'}</div><h2 class="centro">${m.ok ? '¡Adivinaron!' : 'No llegaron'}</h2>
+    <div class="card"><p class="mut centro">La frase era</p><div class="frase" style="font-size:30px;padding:10px">${esc(FRASES[m.frase])}</div></div>
+    <p class="centro" style="margin-top:12px">Amarillo <b class="y">${s.puntos?.A || 0}</b> · Azul <b style="color:var(--b)">${s.puntos?.B || 0}</b></p>`);
+  if (m.estado === 'podio') {
+    const a = s.puntos?.A || 0, b = s.puntos?.B || 0, gan = a === b ? null : a > b ? 'A' : 'B';
+    return pantalla('m-podio-' + a + b, `<div class="emoji">${gan === mio ? '🏆' : gan ? '😅' : '🤝'}</div>
+      <h2 class="centro">${gan ? (gan === mio ? '¡Ganó tu equipo!' : 'Ganó el equipo ' + nombreEq(gan)) : '¡Empate!'}</h2>
+      <p class="centro">Amarillo ${a} · Azul ${b}</p>`);
+  }
+}
+
+/* ───── Memes ───── */
+function vistaMeme(s) {
+  const r = s.r, M = MEMES[r.n - 1], miC = st.c[r.n + '_' + yo];
+  if (r.estado === 'escribiendo') {
+    const enviado = !!miC && !editandoMeme;
+    if (enviado) return pantalla('me-env-' + r.k + miC.txt, `
+      <h2>Meme ${r.n} de ${MEMES.length}</h2>
+      <div class="foto"><img src="${M.img}" alt=""></div>
+      <div class="card"><p class="mut">Mandaste</p><p class="meme-txt" style="font-size:26px;margin-top:6px">${esc(miC.txt)}</p></div>
+      <div class="reloj" id="reloj"></div>
+      <button class="link" id="editar">Cambiar mi texto</button>`, () => $('#editar').onclick = () => { editandoMeme = true; borrador = miC.txt; claveVista = ''; render(); });
+    return pantalla('me-esc-' + r.k + editandoMeme, `
+      <h2>Meme ${r.n} de ${MEMES.length}</h2>
+      <div class="foto"><img src="${M.img}" alt=""></div>
+      <p style="margin-top:12px"><b class="y">${esc(M.pista)}</b></p>
+      <textarea id="txt" maxlength="90" placeholder="Escribí algo que haga reír…">${esc(borrador)}</textarea>
+      <div class="cuenta"><span id="n">${borrador.length}</span>/90</div>
+      <div class="reloj" id="reloj" style="font-size:40px"></div>
+      <button class="big" id="enviar">Mandar</button>`,
+      () => {
+        const t = $('#txt');
+        t.oninput = () => { borrador = t.value; $('#n').textContent = t.value.length; };
+        $('#enviar').onclick = async () => {
+          const v = t.value.trim(); if (!v) { t.focus(); return; }
+          $('#enviar').disabled = true;
+          await setDoc(sub('c', r.n + '_' + yo), { r: r.n, pid: yo, txt: v.slice(0, 90), t: Date.now() });
+          editandoMeme = false; borrador = ''; claveVista = ''; render();
+        };
+      });
+  }
+  if (r.estado === 'votando') {
+    const lista = ordenEstable(captionsRonda(st, r.n), r.k);
+    const miVoto = st.v[r.n + '_' + yo]?.a;
+    const otras = lista.filter(c => c.pid !== yo);
+    return pantalla('me-vot-' + r.k + miVoto + otras.length, `
+      <h2>¿Cuál es el más gracioso?</h2>
+      <p class="mut">Tu voto es secreto. El tuyo no aparece.</p>
+      ${otras.length ? `<div class="opciones">${otras.map(c => `<button data-a="${c.pid}" class="${miVoto === c.pid ? 'on' : ''}">${esc(c.txt)}</button>`).join('')}</div>` : '<p style="margin-top:12px">Nadie más mandó texto en esta ronda.</p>'}
+      ${miVoto ? '<p class="centro y" style="margin-top:12px">¡Votado! Podés cambiarlo hasta que cierre.</p>' : ''}
+      <div class="reloj" id="reloj" style="font-size:40px"></div>`,
+      () => document.querySelectorAll('.opciones button').forEach(b => b.onclick = () =>
+        setDoc(sub('v', r.n + '_' + yo), { r: r.n, pid: yo, a: b.dataset.a, t: Date.now() })));
+  }
+  if (r.estado === 'resultado') {
+    const cuenta = votosRonda(st, r.n), mios = cuenta[yo] || 0;
+    const max = Math.max(0, ...Object.values(cuenta));
+    const gane = mios > 0 && mios === max;
+    return pantalla('me-res-' + r.n + mios, `<div class="emoji">${gane ? '👑' : mios ? '😏' : '😶'}</div>
+      <h2 class="centro">${gane ? '¡El tuyo ganó!' : mios ? `Sacaste ${mios} voto${mios > 1 ? 's' : ''}` : 'Esta vez no sumaste'}</h2><p class="centro mut">Mirá la tele.</p>`);
+  }
+  if (r.estado === 'ranking') {
+    const p = puntosMeme(st), rk = NOMBRES.map(idDe).sort((a, b) => (p[b] || 0) - (p[a] || 0));
+    const pos = rk.indexOf(yo) + 1;
+    return pantalla('me-rk', `<div class="emoji">${pos === 1 ? '🏆' : '😂'}</div><h2 class="centro">Quedaste ${pos}° con ${p[yo] || 0} votos</h2><p class="centro mut">Ahora… los regalos 🎁</p>`);
+  }
+}
+let editandoMeme = false;
+const ordenes = {};
+function ordenEstable(lista, k) {
+  if (!ordenes[k]) ordenes[k] = {};
+  const o = ordenes[k];
+  lista.forEach(c => { if (!(c.pid in o)) o[c.pid] = Math.random(); });
+  return lista.slice().sort((a, b) => o[a.pid] - o[b.pid]);
+}
+
+/* ───── Regalos: revelación ───── */
+function vistaRegalo(s) {
+  const g = s.g || {};
+  if (g.estado === 'espera') return pantalla('g-esp', `<div class="emoji">🎁</div><h2 class="centro">¡Listo!</h2><p class="centro">Ya tenemos tu orden. Ahora mirá la tele.</p>`);
+  const i = (g.orden || []).indexOf(yo), mio = i >= 0 && i < g.revelados;
+  if (mio) {
+    const r = REGALOS[g.asign[yo]], p = puestoDe(st, yo, g.asign[yo]);
+    return pantalla('g-mio', `<p class="centro mut" style="margin-top:20px">Te llevás</p><div class="emoji">${r.e}</div><div class="gift pop">${esc(r.n)}</div>
+      <p class="centro" style="margin-top:12px">${p === 1 ? '¡Tu primera opción! 🎉' : p ? `Era tu opción n° ${p}` : ''}</p>`);
+  }
+  return pantalla('g-esp2', `<div class="emoji latir">🎁</div><h2 class="centro">Mirá la tele</h2><p class="centro">Se están revelando los regalos uno por uno.</p>`);
+}
+
+function tick() {
+  const el = document.getElementById('reloj'); if (!el || !st?.sala) return;
+  const s = st.sala;
+  let seg = null;
+  if (s.fase === 'mimica' && s.m?.estado === 'jugando') seg = restante(s.m.k, DUR.mimica);
+  if (s.fase === 'meme' && s.r?.estado === 'escribiendo') seg = restante(s.r.k, DUR.meme);
+  if (s.fase === 'meme' && s.r?.estado === 'votando') seg = restante(s.r.k, DUR.voto);
+  if (seg == null) { el.textContent = ''; return; }
+  el.textContent = seg; el.classList.toggle('poco', seg <= 10);
+}
+</script>
+</body>
+</html>
