@@ -168,6 +168,11 @@ function basta(s) {
       <div class="equipos" style="margin-top:2vh">${['A', 'B'].map(e => `<div class="eq ${e}"><h3>${nomEq(e).toUpperCase()}</h3><ul>${EQUIPOS[e].map(id => `<li>${esc(nombreDe(id))}</li>`).join('')}</ul>${b.estado === 'podio' ? `<div class="pts">${tot[e]}</div>` : ''}</div>`).join('')}</div>`) && b.estado === 'podio' && (confeti(), fanfarria());
     return;
   }
+  if (b.estado === 'sorteo') {
+    if (pantalla('b-s-' + b.k, `<div style="display:flex;justify-content:space-between;align-items:baseline"><p class="sub mut" style="font-size:2vw">Ronda ${b.n} de ${RONDAS_BASTA}</p>${marcador(tot)}</div>
+      <div class="col centro"><p class="sub" id="sTit" style="margin-bottom:5vh;font-size:3.6vw">SORTEANDO LA LETRA…</p><div class="letraTV" id="sLetra" style="font-size:40vh;line-height:1">?</div></div>`)) sortear(b);
+    return;
+  }
   if (b.estado === 'jugando') {
     const lado = e => {
       const r = respBasta(st, b.n, e), ll = r.filter(x => norm(x)[0] === norm(b.letra)[0]).length;
@@ -179,7 +184,7 @@ function basta(s) {
     const prog = ['A', 'B'].map(e => respBasta(st, b.n, e).filter(x => norm(x)[0] === norm(b.letra)[0]).length).join('-');
     return pantalla('b-j-' + b.k + prog, `<div style="display:flex;justify-content:space-between;align-items:baseline"><p class="sub mut" style="font-size:2vw">Ronda ${b.n} de ${RONDAS_BASTA}</p>${marcador(tot)}</div>
       <div class="fila" style="align-items:stretch;margin-top:2vh">${lado('A')}
-        <div class="col centro" style="flex:.9"><p class="sub">LA LETRA ES</p><div class="letraTV pop">${b.letra}</div><div class="reloj" id="reloj" style="font-size:7vw">${DUR.basta}</div></div>
+        <div class="col centro" style="flex:.9"><p class="sub">LA LETRA ES</p><div class="letraTV">${b.letra}</div><p class="sub mut" style="font-size:1.8vw;margin-top:2vh">Sin tiempo: hasta que alguien cante ¡BASTA!</p></div>
         ${lado('B')}</div>`);
   }
   if (b.estado === 'revision') {
@@ -200,6 +205,29 @@ function basta(s) {
   }
 }
 const vistoBasta = new Set();
+/* Sorteo: las letras giran y frenan en la sorteada; después 3, 2, 1, ¡YA! */
+function sortear(b) {
+  const el = () => document.getElementById('sLetra'), tit = () => document.getElementById('sTit');
+  const pool = 'ABCDEFGHIJLMNOPRSTUV'.split('');
+  let t = 0, paso = 50; const fin = 3200;
+  const girar = () => {
+    if (!el()) return;
+    if (t >= fin) { el().textContent = b.letra; el().classList.add('pop'); tit().textContent = 'LA LETRA ES'; platillo(); return setTimeout(cuenta, 1100); }
+    el().textContent = pool[Math.floor(Math.random() * pool.length)]; tono(300 + Math.random() * 500, 0, .04, 'square', .05);
+    t += paso; paso = Math.min(260, paso * 1.09); setTimeout(girar, paso);
+  };
+  const cuenta = () => {
+    let n = 3;
+    const uno = () => {
+      if (!el()) return;
+      el().classList.remove('pop'); void el().offsetWidth; el().classList.add('pop');
+      if (n > 0) { el().textContent = n; tit().textContent = 'LETRA ' + b.letra; tono(660, 0, .25, 'triangle', .2); n--; setTimeout(uno, 800); }
+      else { el().textContent = '¡YA!'; el().style.fontSize = '28vh'; tono(1320, 0, .5, 'triangle', .25); setTimeout(() => unaVez('ya' + b.k, () => H.ya(st)), 700); }
+    };
+    uno();
+  };
+  girar();
+}
 
 /* ───── Rosco ───── */
 function anilloTV(res) {
@@ -308,7 +336,6 @@ let auto = '';
 function tick() {
   if (!st?.sala) return;
   const s = st.sala; let seg = null, total = 0;
-  if (s.fase === 'basta' && s.b?.estado === 'jugando') { seg = restante(s.b.k, DUR.basta); if (seg === 0) unaVez('b' + s.b.k, () => H.basta(st, null)); }
   if (s.fase === 'rosco' && s.k?.estado === 'jugando') {
     seg = restante(s.k.k, DUR.rosco);
     const pres = presentes(), todos = pres.length && pres.every(id => rosco(st, id).fin);

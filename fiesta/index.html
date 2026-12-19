@@ -225,6 +225,10 @@ function vistaBasta(s) {
     <p style="margin-top:14px">Sale una letra y hay 6 categorías. En cada ronda escribe uno solo del equipo (te avisa acá) y el resto le dicta.</p>
     <p style="margin-top:10px">El primer equipo que completa todo toca <b class="y">¡BASTA!</b> y el otro queda bloqueado en el acto.</p>
     <p class="mut" style="margin-top:10px">10 puntos por respuesta. Si los dos equipos ponen lo mismo, 5 cada uno.</p>`);
+  if (b.estado === 'sorteo') return pantalla('b-sorteo-' + b.k, `
+    <div style="display:flex;justify-content:space-between;align-items:center">${chip(eq)}<span class="mut">Ronda ${b.n} de ${RONDAS_BASTA}</span></div>
+    <div class="emoji latir" style="margin-top:40px">🎰</div><h2 class="centro">Sorteando la letra…</h2>
+    <p class="centro" style="margin-top:8px">Mirá la tele. Escribe <b class="y">${esc(nombreDe(escriba(s, eq)).toUpperCase())}</b>${escriba(s, eq) === yo ? ' (¡vos!)' : ''}.</p>`);
   if (b.estado === 'jugando') {
     const esc_ = escriba(s, eq);
     if (esc_ === yo) {

@@ -81,7 +81,7 @@ export const MEMES = [
   { img: '../img/hero/02-w.webp', pista: 'Cliente enojado porque la hamburguesa llegó mal' }
 ];
 
-export const DUR = { meme: 75, voto: 30, basta: 180, rosco: 240 };
+export const DUR = { meme: 75, voto: 30, rosco: 240, sorteo: 7.2 };
 
 /* ───── Firestore ───── */
 export const salaRef = () => doc(db, 'fiesta', SALA);
@@ -226,8 +226,9 @@ export const H = {
     const b = st.sala.b, usadas = b.letras || [];
     const libres = LETRAS.filter(l => !usadas.includes(l));
     const letra = libres[Math.floor(Math.random() * libres.length)];
-    return setSala({ b: { ...b, n: b.n + 1, letra, letras: [...usadas, letra], estado: 'jugando', quien: null, k: 'b' + (b.n + 1) + '-' + Date.now() } });
+    return setSala({ b: { ...b, n: b.n + 1, letra, letras: [...usadas, letra], estado: 'sorteo', quien: null, k: 'b' + (b.n + 1) + '-' + Date.now() } });
   },
+  ya: st => st.sala.b.estado === 'sorteo' && updateDoc(salaRef(), { 'b.estado': 'jugando', upd: Date.now() }),
   basta: (st, eq) => st.sala.b.estado === 'jugando' && updateDoc(salaRef(), { 'b.estado': 'revision', 'b.quien': eq || null, upd: Date.now() }),
   anular: (st, clave) => updateDoc(salaRef(), { ['b.anul.' + clave]: !(st.sala.b.anul || {})[clave], upd: Date.now() }),
   cambiarEscriba: (st, eq) => updateDoc(salaRef(), { ['b.off.' + eq]: ((st.sala.b.off || {})[eq] || 0) + 1, upd: Date.now() }),
@@ -267,6 +268,7 @@ export function botones(st) {
   if (s.fase === 'basta') {
     const b = s.b || {};
     if (b.estado === 'intro') return [{ t: '▶ Ronda 1', f: () => H.rondaBasta(st), tipo: 'go' }];
+    if (b.estado === 'sorteo') return [{ t: 'Saltar a ¡YA!', f: () => H.ya(st) }];
     if (b.estado === 'jugando') return [{ t: '✋ Cortar la ronda', f: () => H.basta(st, null), tipo: 'no' }, { t: 'Cambiar quién escribe (Amarillo)', f: () => H.cambiarEscriba(st, 'A') }, { t: 'Cambiar quién escribe (Azul)', f: () => H.cambiarEscriba(st, 'B') }];
     if (b.estado === 'revision') return b.n < RONDAS_BASTA ? [{ t: `▶ Ronda ${b.n + 1}`, f: () => H.rondaBasta(st), tipo: 'go' }] : [{ t: '🏁 Ver ganador', f: () => H.podioBasta(), tipo: 'go' }];
     if (b.estado === 'podio') return [{ t: '▶ Seguir con los memes', f: () => H.empezarMemes(), tipo: 'go' }];
