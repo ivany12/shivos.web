@@ -22,6 +22,7 @@ export { deleteField };
 /* ───── Datos fijos ───── */
 export const NOMBRES = ['Maca', 'Eze', 'Rodri', 'Erik', 'Dai', 'Elvin', 'Diogo', 'Javi'];
 export const idDe = n => n.toLowerCase();
+export const EQUIPOS = { A: ['maca', 'eze', 'dai', 'elvin'], B: ['erik', 'rodri', 'diogo', 'javi'] };
 export const nombreDe = id => NOMBRES.find(n => idDe(n) === id) || id;
 
 export const REGALOS = [
@@ -166,9 +167,8 @@ export const H = {
 
   /* Mímica */
   armarEquipos(st) {
-    const ids = mezclar(NOMBRES.map(idDe).filter(id => st.j[id]).concat(NOMBRES.map(idDe).filter(id => !st.j[id])));
-    const A = [], B = [];
-    ids.forEach((id, i) => (i % 2 ? B : A).push(id));
+    // Equipos fijos que eligió Ivan; solo se sortea el orden en que actúan.
+    const A = mezclar(EQUIPOS.A), B = mezclar(EQUIPOS.B);
     return setSala({ fase: 'mimica', equipos: { A, B }, puntos: { A: 0, B: 0 }, m: { turno: 0, estado: 'equipos', usadas: [] } });
   },
   siguienteTurno(st) {
@@ -225,7 +225,7 @@ export function botones(st) {
   if (s.fase === 'lobby') return [{ t: `▶ Empezar mímica (${jugadores}/8 conectados)`, f: () => H.armarEquipos(st), tipo: 'go' }, { t: 'Ir a memes', f: () => H.empezarMemes() }, { t: 'Ir a premios', f: () => H.empezarRegalos() }];
   if (s.fase === 'mimica') {
     const m = s.m || {};
-    if (m.estado === 'equipos') return [{ t: '▶ Primer turno', f: () => H.siguienteTurno(st), tipo: 'go' }, { t: '🔀 Rearmar equipos', f: () => H.armarEquipos(st) }];
+    if (m.estado === 'equipos') return [{ t: '▶ Primer turno', f: () => H.siguienteTurno(st), tipo: 'go' }];
     if (m.estado === 'listo') return [{ t: '▶ ¡Arranca el reloj!', f: () => H.arrancarMimica(st), tipo: 'go' }, ...(m.cambio ? [] : [{ t: 'Cambiar frase', f: () => H.otraFrase(st) }])];
     if (m.estado === 'jugando') return [{ t: '✓ ¡Adivinaron!', f: () => H.adivinaron(st), tipo: 'go' }, { t: '✗ No adivinaron', f: () => H.tiempo(st), tipo: 'no' }];
     if (m.estado === 'fin') return [{ t: '▶ Siguiente turno', f: () => H.siguienteTurno(st), tipo: 'go' }, { t: '🏁 Terminar mímica', f: () => H.finMimica() }];
