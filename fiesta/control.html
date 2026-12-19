@@ -24,10 +24,12 @@
   <h1>CONTROL DE LA NOCHE</h1>
   <div class="estado" id="estado">Conectando…</div>
   <div class="ctl" id="ctl"></div>
+  <div id="jug" style="margin-top:30px"></div>
   <button class="reset" id="reset">Reiniciar todo (borra nombres, memes y votos)</button>
 </div>
 <script type="module">
-import { NOMBRES, REGALOS, FRASES, MEMES, idDe, nombreDe, escuchar, captionsRonda, H, botones, $, esc } from './juego.js';
+import { NOMBRES, REGALOS, FRASES, MEMES, idDe, nombreDe, escuchar, captionsRonda, H, botones, $, esc, sub } from './juego.js';
+import { deleteDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 let st = null, k = '';
 escuchar(s => { st = s; render(); });
 
@@ -35,20 +37,33 @@ function render() {
   const s = st.sala;
   const conect = NOMBRES.filter(n => st.j[idDe(n)]);
   const ord = NOMBRES.filter(n => st.j[idDe(n)]?.rank?.length === REGALOS.length);
-  let txt = `Conectados: <b>${conect.length}/8</b> · Ordenaron regalos: <b>${ord.length}/8</b>`;
+  let txt = `Conectados: <b>${conect.length}/8</b> · Ordenaron premios: <b>${ord.length}/8</b>`;
   if (s?.fase === 'mimica' && s.m) {
     txt += `<br>Mímica · Amarillo <b>${s.puntos?.A || 0}</b> · Azul <b>${s.puntos?.B || 0}</b>`;
     if (s.m.actor) txt += `<br>Turno ${s.m.turno}: <b>${esc(nombreDe(s.m.actor))}</b> · Frase: ${esc(FRASES[s.m.frase] || '')}`;
   }
   if (s?.fase === 'meme' && s.r) txt += `<br>Meme <b>${s.r.n}/${MEMES.length}</b> · ${s.r.estado} · textos: <b>${captionsRonda(st, s.r.n).length}</b>`;
-  if (s?.fase === 'regalos' && s.g?.orden) txt += `<br>Regalos revelados: <b>${s.g.revelados}/${s.g.orden.length}</b>`;
+  if (s?.fase === 'regalos' && s.g?.orden) txt += `<br>Premios revelados: <b>${s.g.revelados}/${s.g.orden.length}</b>`;
   const faltan = NOMBRES.filter(n => !st.j[idDe(n)]?.rank);
   if (faltan.length && faltan.length < 8) txt += `<br><span class="mut">Faltan ordenar: ${faltan.map(esc).join(', ')}</span>`;
   $('#estado').innerHTML = txt;
+  jugadores(conect);
   const bs = botones(st), nk = bs.map(b => b.t).join('|');
   if (nk === k) return; k = nk;
   $('#ctl').innerHTML = bs.map((b, i) => `<button data-i="${i}" class="${b.tipo || ''}">${esc(b.t)}</button>`).join('');
   $('#ctl').querySelectorAll('button').forEach(el => el.onclick = () => { el.disabled = true; Promise.resolve(bs[+el.dataset.i].f()).finally(() => el.disabled = false); });
+}
+/* Liberar un nombre: si alguien eligió mal o cambió de celu, su nombre vuelve a aparecer para elegir. */
+let jk = '', aLiberar = null;
+function jugadores(conect) {
+  const k = conect.join() + '|' + aLiberar; if (k === jk) return; jk = k;
+  $('#jug').innerHTML = conect.length ? `<p class="mut" style="font-size:14px;margin-bottom:8px">¿Alguien eligió mal su nombre o cambió de celu? Liberalo y vuelve a aparecer para elegir (pierde el orden de premios).</p>` +
+    conect.map(n => `<button data-id="${idDe(n)}" style="display:inline-block;margin:0 6px 8px 0;padding:8px 12px;border-radius:10px;border:2px solid ${aLiberar === idDe(n) ? 'var(--no)' : '#333'};color:${aLiberar === idDe(n) ? 'var(--no)' : '#fff'};font-family:BC;font-weight:700;font-size:17px">${aLiberar === idDe(n) ? '¿Liberar ' + esc(n) + '? Tocá de nuevo' : 'Liberar ' + esc(n)}</button>`).join('') : '';
+  $('#jug').querySelectorAll('button').forEach(b => b.onclick = async () => {
+    const id = b.dataset.id;
+    if (aLiberar !== id) { aLiberar = id; return render(); }
+    aLiberar = null; await deleteDoc(sub('j', id)); render();
+  });
 }
 let seguro = false;
 $('#reset').onclick = async () => {

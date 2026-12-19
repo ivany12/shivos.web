@@ -222,7 +222,7 @@ export function botones(st) {
   const s = st.sala;
   if (!s) return [{ t: 'Abrir la fiesta', f: () => H.reiniciar() }];
   const jugadores = NOMBRES.filter(n => st.j[idDe(n)]).length;
-  if (s.fase === 'lobby') return [{ t: `▶ Empezar mímica (${jugadores}/8 conectados)`, f: () => H.armarEquipos(st), tipo: 'go' }, { t: 'Ir a memes', f: () => H.empezarMemes() }, { t: 'Ir a regalos', f: () => H.empezarRegalos() }];
+  if (s.fase === 'lobby') return [{ t: `▶ Empezar mímica (${jugadores}/8 conectados)`, f: () => H.armarEquipos(st), tipo: 'go' }, { t: 'Ir a memes', f: () => H.empezarMemes() }, { t: 'Ir a premios', f: () => H.empezarRegalos() }];
   if (s.fase === 'mimica') {
     const m = s.m || {};
     if (m.estado === 'equipos') return [{ t: '▶ Primer turno', f: () => H.siguienteTurno(st), tipo: 'go' }, { t: '🔀 Rearmar equipos', f: () => H.armarEquipos(st) }];
@@ -236,13 +236,13 @@ export function botones(st) {
     if (r.estado === 'escribiendo') return [{ t: '▶ Cerrar y votar', f: () => H.aVotar(st), tipo: 'go' }];
     if (r.estado === 'votando') return [{ t: '▶ Ver resultado', f: () => H.resultado(st), tipo: 'go' }];
     if (r.estado === 'resultado') return [{ t: r.n < MEMES.length ? '▶ Siguiente meme' : '▶ Ver ranking final', f: () => H.siguienteMeme(st), tipo: 'go' }];
-    if (r.estado === 'ranking') return [{ t: '▶ Seguir con los regalos 🎁', f: () => H.empezarRegalos(), tipo: 'go' }];
+    if (r.estado === 'ranking') return [{ t: '▶ Seguir con los premios 🎁', f: () => H.empezarRegalos(), tipo: 'go' }];
   }
   if (s.fase === 'regalos') {
     const g = s.g || {};
     const ordenaron = NOMBRES.filter(n => st.j[idDe(n)]?.rank?.length === REGALOS.length).length;
     if (g.estado === 'espera') return [{ t: `▶ Calcular reparto (${ordenaron}/8 ordenaron)`, f: () => H.calcularReparto(st), tipo: 'go' }];
-    if (g.estado === 'listo' || g.estado === 'revelando') return [{ t: g.revelados < g.orden.length ? `▶ Revelar regalo ${g.revelados + 1} de ${g.orden.length}` : '▶ Ver resumen', f: () => H.revelar(st), tipo: 'go' }];
+    if (g.estado === 'listo' || g.estado === 'revelando') return [{ t: g.revelados < g.orden.length ? `▶ Revelar premio ${g.revelados + 1} de ${g.orden.length}` : '▶ Ver resumen', f: () => H.revelar(st), tipo: 'go' }];
     if (g.estado === 'resumen') return [{ t: '🎉 Cerrar la noche', f: () => H.fin(), tipo: 'go' }];
   }
   if (s.fase === 'fin') return [{ t: 'Volver al inicio', f: () => H.lobby() }];

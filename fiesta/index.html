@@ -25,13 +25,16 @@
   .big { width: 100%; background: var(--y); color: #000; border-radius: 16px; padding: 18px; font-family: BC; font-weight: 900; font-size: 26px; text-transform: uppercase; margin-top: 14px; }
   .big:disabled { opacity: .35; }
   .link { display: block; margin: 14px auto 0; color: var(--mut); text-decoration: underline; font-size: 15px; }
-  .regalos { display: grid; gap: 8px; margin-top: 14px; }
-  .regalos button { display: flex; align-items: center; gap: 12px; background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; text-align: left; font-size: 19px; font-weight: 500; }
-  .regalos button .e { font-size: 26px; width: 34px; text-align: center; }
-  .regalos button .n { flex: 1; }
-  .regalos button .num { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-family: BC; font-weight: 900; font-size: 22px; border: 2px dashed #444; color: #555; }
-  .regalos button.on { border-color: var(--y); }
-  .regalos button.on .num { background: var(--y); color: #000; border: 0; }
+  .premios { position: relative; margin-top: 12px; user-select: none; -webkit-user-select: none; }
+  .premio { display: flex; align-items: center; gap: 10px; height: 46px; margin-bottom: 5px; background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 0 12px; font-size: 18px; font-weight: 500; touch-action: none; cursor: grab; transition: transform .18s ease; }
+  .premio .num { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-family: BC; font-weight: 900; font-size: 19px; background: #262626; color: #fff; flex-shrink: 0; }
+  .premio:nth-child(1) .num { background: var(--y); color: #000; }
+  .premio .e { font-size: 24px; width: 30px; text-align: center; }
+  .premio .n { flex: 1; }
+  .premio .asa { color: #555; font-size: 22px; letter-spacing: -2px; }
+  .premio.drag { transition: none; z-index: 5; position: relative; border-color: var(--y); background: #2a2300; box-shadow: 0 10px 28px rgba(0,0,0,.6); transform-origin: center; }
+  .extremos { display: flex; justify-content: space-between; font-family: BC; font-weight: 700; font-size: 13px; color: var(--mut); text-transform: uppercase; margin-top: 8px; }
+  .premios + .extremos + .big { margin-top: 10px; }
   .card { background: var(--card); border: 2px solid var(--line); border-radius: 18px; padding: 18px; margin-top: 14px; }
   .reloj { font-family: HV; font-size: 64px; color: var(--y); text-align: center; line-height: 1; margin: 10px 0; }
   .reloj.poco { color: var(--no); }
@@ -69,10 +72,12 @@ let borrador = '';        // texto del meme mientras escribe
 escuchar(s => { st = s; render(); });
 setInterval(() => tick(), 250);
 
-function elegir(id) {
-  yo = id; localStorage.setItem(KEY, id);
-  setDoc(sub('j', id), { nombre: nombreDe(id), t: Date.now() }, { merge: true });
+let escribiendoYo = false;
+async function elegir(id) {
+  yo = id; localStorage.setItem(KEY, id); escribiendoYo = true;
   claveVista = ''; render();
+  try { await setDoc(sub('j', id), { nombre: nombreDe(id), t: Date.now() }, { merge: true }); }
+  finally { escribiendoYo = false; }
 }
 
 function cab() {
@@ -90,17 +95,16 @@ function pantalla(clave, html, despues) {
 function render() {
   if (!st) return;
   const s = st.sala;
+  if (yo && !st.j[yo] && !escribiendoYo) { yo = null; localStorage.removeItem(KEY); orden = []; }
   if (!yo || !NOMBRES.map(idDe).includes(yo)) return vistaNombre();
-  // Si otro celu "borró" al jugador (reinicio), lo vuelve a anotar.
-  if (!st.j[yo] && s) setDoc(sub('j', yo), { nombre: nombreDe(yo), t: Date.now() }, { merge: true });
   if (!s) return pantalla('nada', `<h1>Ya casi</h1><p>Esperá que Ivan abra la fiesta en la tele.</p>`);
   const yaOrdeno = st.j[yo]?.rank?.length === REGALOS.length;
   const puedeOrdenar = s.fase !== 'regalos' || (s.g?.estado === 'espera');
   if ((!yaOrdeno || editandoRegalos) && puedeOrdenar && (s.fase === 'lobby' || s.fase === 'regalos' || editandoRegalos)) return vistaRegalos();
   if (s.fase === 'lobby') return pantalla('lobby', `
     <div class="emoji">🍔</div><h1 class="centro">¡Adentro!</h1>
-    <p class="centro">Ya ordenaste los regalos. Ahora mirá la tele, que en un toque arrancamos.</p>
-    <button class="link" id="cambiar">Cambiar el orden de los regalos</button>`, () => $('#cambiar').onclick = () => { editandoRegalos = true; orden = (st.j[yo].rank || []).slice(); claveVista = ''; render(); });
+    <p class="centro">Ya ordenaste los premios. Ahora mirá la tele, que en un toque arrancamos.</p>
+    <button class="link" id="cambiar">Cambiar el orden de los premios</button>`, () => $('#cambiar').onclick = () => { editandoRegalos = true; orden = (st.j[yo].rank || []).slice(); claveVista = ''; render(); });
   if (s.fase === 'mimica') return vistaMimica(s);
   if (s.fase === 'meme') return vistaMeme(s);
   if (s.fase === 'regalos') return vistaRegalo(s);
@@ -108,48 +112,77 @@ function render() {
 }
 
 function vistaNombre() {
-  const tomados = st ? Object.keys(st.j) : [];
-  pantalla('nombre-' + tomados.join(), `
-    <h1>¿Quién sos?</h1><p class="mut">Tocá tu nombre. Nada de registrarse.</p>
-    <div class="nombres">${NOMBRES.map(n => `<button data-id="${idDe(n)}" class="${tomados.includes(idDe(n)) ? 'tomado' : ''}">${esc(n)}</button>`).join('')}</div>`,
+  if (!st) return;
+  // Los nombres que ya entraron desde otro celu no aparecen más.
+  const libres = NOMBRES.filter(n => !st.j[idDe(n)]);
+  pantalla('nombre-' + libres.join(), `
+    <h1>¿Quién sos?</h1>
+    ${libres.length ? `<div class="nombres">${libres.map(n => `<button data-id="${idDe(n)}">${esc(n)}</button>`).join('')}</div>`
+      : '<p style="margin-top:12px">Ya entraron todos. Si tu nombre no aparece, avisale a Ivan.</p>'}`,
     () => document.querySelectorAll('.nombres button').forEach(b => b.onclick = () => {
-      if (b.classList.contains('tomado') && !confirmar(b)) return;
+      if (st.j[b.dataset.id]) { claveVista = ''; return render(); }
       elegir(b.dataset.id);
     }));
 }
-function confirmar(b) {
-  if (b.dataset.seguro) return true;
-  b.dataset.seguro = 1; b.textContent = '¿Seguro? Tocá de nuevo'; b.style.fontSize = '20px';
-  return false;
-}
 
-/* ───── Regalos: tocar en orden de preferencia ───── */
+/* ───── Premios: arrastrar del 1 (el que más interesa) al 8 ───── */
 function vistaRegalos() {
-  const clave = 'reg-' + orden.join('.');
-  pantalla(clave, `
-    <h1>Los regalos</h1>
-    <p>Tocalos <b class="y">en orden</b>: primero el que más querés y último el que menos. Con lo de todos armamos el reparto para que cada uno se lleve lo que más quiere.</p>
-    <div class="regalos">${REGALOS.map((g, i) => {
-      const p = orden.indexOf(i);
-      return `<button data-i="${i}" class="${p >= 0 ? 'on' : ''}"><span class="e">${g.e}</span><span class="n">${esc(g.n)}</span><span class="num">${p >= 0 ? p + 1 : ''}</span></button>`;
-    }).join('')}</div>
-    <button class="big" id="guardar" ${orden.length === REGALOS.length ? '' : 'disabled'}>${orden.length === REGALOS.length ? 'Listo, guardar' : `Faltan ${REGALOS.length - orden.length}`}</button>
-    ${orden.length ? '<button class="link" id="borrar">Empezar de nuevo</button>' : ''}`,
+  if (orden.length !== REGALOS.length) orden = mezclar(REGALOS.map((_, i) => i)); // arranca en orden al azar para no influir
+  pantalla('reg-' + orden.join('.'), `
+    <h1>Los premios</h1>
+    <p>Ordenalos del <b class="y">1 al 8</b>: arrastrá arriba de todo el que más te interesa y abajo el que menos.</p>
+    <div class="extremos"><span>▲ El que más quiero</span></div>
+    <div class="premios" id="lista" style="margin-top:6px">${orden.map((g, k) => `<div class="premio" data-g="${g}"><span class="num">${k + 1}</span><span class="e">${REGALOS[g].e}</span><span class="n">${esc(REGALOS[g].n)}</span><span class="asa">⋮⋮</span></div>`).join('')}</div>
+    <div class="extremos" style="margin-top:0"><span>▼ El que menos</span></div>
+    <button class="big" id="guardar">Listo, guardar este orden</button>`,
     () => {
-      document.querySelectorAll('.regalos button').forEach(b => b.onclick = () => {
-        const i = +b.dataset.i, p = orden.indexOf(i);
-        if (p >= 0) orden = orden.slice(0, p); else orden.push(i);
-        if (orden.length === REGALOS.length - 1) orden.push(REGALOS.findIndex((_, k) => !orden.includes(k)));
-        render();
-      });
+      arrastrable($('#lista'));
       $('#guardar').onclick = async () => {
-        if (orden.length !== REGALOS.length) return;
         $('#guardar').disabled = true; $('#guardar').textContent = 'Guardando…';
         await setDoc(sub('j', yo), { nombre: nombreDe(yo), rank: orden, t: Date.now() }, { merge: true });
         editandoRegalos = false; claveVista = ''; render();
       };
-      const br = $('#borrar'); if (br) br.onclick = () => { orden = []; render(); };
     });
+}
+function arrastrable(lista) {
+  const items = [...lista.children];
+  let drag = null;
+  const paso = () => items[1].getBoundingClientRect().top - items[0].getBoundingClientRect().top;
+  items.forEach((el, i) => {
+    el.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      el.setPointerCapture(e.pointerId);
+      drag = { el, desde: i, a: i, y0: e.clientY, h: paso() };
+      el.classList.add('drag');
+      navigator.vibrate?.(8);
+    });
+    el.addEventListener('pointermove', e => {
+      if (!drag || drag.el !== el) return;
+      const dy = e.clientY - drag.y0;
+      el.style.transform = `translateY(${dy}px) scale(1.03)`;
+      const a = Math.max(0, Math.min(items.length - 1, drag.desde + Math.round(dy / drag.h)));
+      if (a !== drag.a) { drag.a = a; navigator.vibrate?.(5); }
+      items.forEach((o, k) => {
+        if (o === el) return;
+        let mov = 0;
+        if (drag.desde < a && k > drag.desde && k <= a) mov = -drag.h;
+        if (drag.desde > a && k < drag.desde && k >= a) mov = drag.h;
+        o.style.transform = mov ? `translateY(${mov}px)` : '';
+      });
+      // números en vivo
+      const nuevo = items.slice(); nuevo.splice(a, 0, nuevo.splice(drag.desde, 1)[0]);
+      nuevo.forEach((o, k) => o.querySelector('.num').textContent = k + 1);
+    });
+    const soltar = () => {
+      if (!drag || drag.el !== el) return;
+      const { desde, a } = drag; drag = null;
+      if (a === desde) { items.forEach(o => { o.style.transform = ''; o.classList.remove('drag'); }); return; }
+      orden.splice(a, 0, orden.splice(desde, 1)[0]);
+      render();
+    };
+    el.addEventListener('pointerup', soltar);
+    el.addEventListener('pointercancel', soltar);
+  });
 }
 
 /* ───── Mímica ───── */
@@ -249,7 +282,7 @@ function vistaMeme(s) {
   if (r.estado === 'ranking') {
     const p = puntosMeme(st), rk = NOMBRES.map(idDe).sort((a, b) => (p[b] || 0) - (p[a] || 0));
     const pos = rk.indexOf(yo) + 1;
-    return pantalla('me-rk', `<div class="emoji">${pos === 1 ? '🏆' : '😂'}</div><h2 class="centro">Quedaste ${pos}° con ${p[yo] || 0} votos</h2><p class="centro mut">Ahora… los regalos 🎁</p>`);
+    return pantalla('me-rk', `<div class="emoji">${pos === 1 ? '🏆' : '😂'}</div><h2 class="centro">Quedaste ${pos}° con ${p[yo] || 0} votos</h2><p class="centro mut">Ahora… los premios 🎁</p>`);
   }
 }
 let editandoMeme = false;
@@ -271,7 +304,7 @@ function vistaRegalo(s) {
     return pantalla('g-mio', `<p class="centro mut" style="margin-top:20px">Te llevás</p><div class="emoji">${r.e}</div><div class="gift pop">${esc(r.n)}</div>
       <p class="centro" style="margin-top:12px">${p === 1 ? '¡Tu primera opción! 🎉' : p ? `Era tu opción n° ${p}` : ''}</p>`);
   }
-  return pantalla('g-esp2', `<div class="emoji latir">🎁</div><h2 class="centro">Mirá la tele</h2><p class="centro">Se están revelando los regalos uno por uno.</p>`);
+  return pantalla('g-esp2', `<div class="emoji latir">🎁</div><h2 class="centro">Mirá la tele</h2><p class="centro">Se están revelando los premios uno por uno.</p>`);
 }
 
 function tick() {

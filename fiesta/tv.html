@@ -122,7 +122,7 @@ function lobby() {
       <div class="col"><div class="titulo">SHIVO'S<br>AWARDS<br>2026</div>
         <p class="sub" style="margin-top:3vh">Escaneá con el celu 👇</p>
         <div style="display:flex;gap:2vw;align-items:flex-end;margin-top:2vh"><div class="qr" id="qr"></div>
-        <div><div class="url">${esc(urlJugar.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</div><p class="mut" style="font-size:1.6vw;margin-top:1vh">Ponés tu nombre y ordenás los regalos.<br>Sin registrarte.</p></div></div>
+        <div><div class="url">${esc(urlJugar.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</div><p class="mut" style="font-size:1.6vw;margin-top:1vh">Ponés tu nombre y ordenás los premios.<br>Sin registrarte.</p></div></div>
       </div>
       <div class="col"><div class="grilla">${fichas(j => j?.rank?.length === REGALOS.length)}</div></div>
     </div>`)) return;
@@ -208,8 +208,8 @@ let suspenso = null;
 function regalos(s) {
   const g = s.g || {};
   if (g.estado === 'espera') return pantalla('g-e-' + NOMBRES.map(n => st.j[idDe(n)]?.rank?.length ? 1 : 0).join(''), `
-    <div class="titulo" style="font-size:5.5vw">🎁 LOS REGALOS</div>
-    <p class="sub mut" style="font-size:2vw;margin:1vh 0 3vh">Cada uno ordenó los 8 regalos en su celu. Ahora armamos el reparto que deja a todos lo más conformes posible.</p>
+    <div class="titulo" style="font-size:5.5vw">🎁 LOS PREMIOS</div>
+    <p class="sub mut" style="font-size:2vw;margin:1vh 0 3vh">Cada uno ordenó los 8 premios en su celu. Ahora armamos el reparto que deja a todos lo más conformes posible.</p>
     <div class="grilla" style="grid-template-columns:repeat(4,1fr)">${fichas(j => j?.rank?.length === REGALOS.length)}</div>`);
   if (g.estado === 'listo') return pantalla('g-l', `<div class="col centro"><div style="font-size:10vw">🎁</div><div class="titulo" style="font-size:6vw">¡REPARTO LISTO!</div><p class="sub mut" style="margin-top:2vh;font-size:2.2vw">Revelamos uno por uno</p></div>`);
   if (g.estado === 'revelando') {
