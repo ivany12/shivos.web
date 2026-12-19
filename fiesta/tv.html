@@ -54,6 +54,26 @@
   .podio { display: flex; align-items: flex-end; justify-content: center; gap: 2vw; flex: 1; min-height: 0; margin-top: 2vh; }
   .podio div { width: 18vw; border-radius: 1.5vw 1.5vw 0 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 2vh; font-family: BC; font-weight: 900; text-transform: uppercase; }
   .podio .n { font-size: 3vw; } .podio .p { font-family: HV; font-size: 5vw; } .podio span:last-child { font-size: 1.8vw; }
+  .tabla { width: 100%; border-collapse: separate; border-spacing: 0 .7vh; }
+  .tabla td { font-family: BC; font-weight: 700; font-size: 2vw; padding: .9vh 1vw; background: var(--card); vertical-align: middle; }
+  .tabla td:first-child { color: var(--mut); font-size: 1.5vw; width: 24%; border-radius: .8vw 0 0 .8vw; }
+  .tabla td:last-child { border-radius: 0 .8vw .8vw 0; }
+  .tabla td.r { cursor: pointer; text-transform: uppercase; width: 38%; }
+  .tabla td.r small { float: right; font-family: HV; font-size: 1.6vw; color: var(--y); }
+  .tabla td.r.x { color: #555; text-decoration: line-through; } .tabla td.r.x small { color: #555; }
+  .tabla td.r.igual small { color: #8fb0ff; }
+  .tabla th { font-family: HV; font-size: 2.4vw; text-align: left; padding: 0 1vw; }
+  .barra-prog { height: 2vh; background: #222; border-radius: 99px; overflow: hidden; margin-top: 1.5vh; }
+  .barra-prog i { display: block; height: 100%; transition: width .4s; }
+  .letraTV { font-family: HV; font-size: 30vh; line-height: .9; color: var(--y); text-align: center; }
+  .jugs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.4vw; flex: 1; }
+  .jug { background: var(--card); border: .2vw solid var(--line); border-radius: 1.2vw; padding: 1.4vh 1vw; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .jug.fin { border-color: var(--y); }
+  .jug .nom { font-family: BC; font-weight: 900; font-size: 2.4vw; text-transform: uppercase; }
+  .jug .sc { font-family: BC; font-weight: 700; font-size: 1.8vw; margin-top: .6vh; }
+  .ring { position: relative; width: 11vw; height: 11vw; margin: .6vh 0; }
+  .ring span { position: absolute; width: 1.7vw; height: 1.7vw; margin: -.85vw; border-radius: 50%; background: #1f3a8a; display: grid; place-items: center; font-family: BC; font-weight: 900; font-size: 1vw; transition: background .3s; }
+  .ring span.ok { background: var(--ok); color: #000; } .ring span.mal { background: var(--no); }
   .gift { font-family: HV; color: var(--y); font-size: 8vw; line-height: 1; }
   .lista-reg { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.2vw; }
   .lista-reg div { background: var(--card); border-radius: 1vw; padding: 1.4vw; font-family: BC; font-weight: 700; font-size: 2vw; }
@@ -70,7 +90,7 @@
 <div id="pantalla"></div>
 <div id="barra"><span class="marca">SHIVO'S AWARDS 2026</span><div class="ctl" id="ctl"></div></div>
 <script type="module">
-import { SALA, NOMBRES, REGALOS, FRASES, MEMES, DUR, idDe, nombreDe, escuchar, restante, captionsRonda, votosRonda, puntosMeme, puestoDe, H, botones, $, esc, mezclar } from './juego.js';
+import { SALA, NOMBRES, REGALOS, MEMES, DUR, CATS, ROSCO, EQUIPOS, RONDAS_BASTA, idDe, nombreDe, escuchar, restante, captionsRonda, votosRonda, puntosMeme, puestoDe, H, botones, $, esc, mezclar, norm, escriba, respBasta, evalBasta, totalBasta, rosco } from './juego.js';
 
 let st = null, clave = '', ctlClave = '';
 const P = new URLSearchParams(location.search);
@@ -106,7 +126,8 @@ function render() {
   const s = st.sala;
   if (!s) return pantalla('vacio', `<div class="col centro"><div class="titulo">SHIVO'S AWARDS 2026</div><p class="sub" style="margin-top:3vh">Tocá "Abrir la fiesta" abajo</p></div>`);
   if (s.fase === 'lobby') return lobby();
-  if (s.fase === 'mimica') return mimica(s);
+  if (s.fase === 'basta') return basta(s);
+  if (s.fase === 'rosco') return roscoTV(s);
   if (s.fase === 'meme') return meme(s);
   if (s.fase === 'regalos') return regalos(s);
   if (s.fase === 'fin') { pantalla('fin', `<div class="col centro"><div style="font-size:10vw">🍔🥂</div><div class="titulo">¡GRACIAS EQUIPO!</div><p class="sub" style="margin-top:2vh">Por este 2026. Vamos por más en el 2027.</p></div>`) && confeti(); }
@@ -133,32 +154,77 @@ function qr(el, txt) {
   const q = qrcode(0, 'M'); q.addData(txt); q.make(); el.innerHTML = q.createSvgTag({ scalable: true, margin: 0 });
 }
 
-/* ───── Mímica ───── */
+/* ───── Basta ───── */
 const nomEq = e => e === 'A' ? 'Amarillo' : 'Azul';
 const color = e => e === 'A' ? 'var(--y)' : 'var(--b)';
-function marcador(s) { return `<div class="marcador"><span class="y">Amarillo ${s.puntos?.A || 0}</span> &nbsp;·&nbsp; <span style="color:var(--b)">Azul ${s.puntos?.B || 0}</span></div>`; }
-function mimica(s) {
-  const m = s.m || {};
-  if (m.estado === 'equipos' || m.estado === 'podio') {
-    const a = s.puntos?.A || 0, b = s.puntos?.B || 0, gan = a === b ? null : a > b ? 'A' : 'B';
-    const titulo = m.estado === 'podio' ? (gan ? `<div class="titulo" style="color:${color(gan)}">¡GANÓ EL ${nomEq(gan).toUpperCase()}!</div>` : `<div class="titulo">¡EMPATE!</div>`) : `<div class="titulo" style="font-size:5vw">DÍGALO CON MÍMICA</div><p class="sub mut" style="font-size:2vw;margin:1vh 0 3vh">La frase le llega solo al que actúa. Su equipo adivina a los gritos. Sin hablar, sin señalar cosas. 60 segundos.</p>`;
-    pantalla('m-' + m.estado + JSON.stringify(s.equipos) + a + b, `${titulo}
-      <div class="equipos" style="margin-top:2vh">${['A', 'B'].map(e => `<div class="eq ${e}"><h3>${nomEq(e).toUpperCase()}</h3><ul>${(s.equipos?.[e] || []).map(id => `<li>${esc(nombreDe(id))}</li>`).join('')}</ul>${m.estado === 'podio' ? `<div class="pts">${s.puntos?.[e] || 0}</div>` : ''}</div>`).join('')}</div>`) && m.estado === 'podio' && (confeti(), fanfarria());
+function marcador(t) { return `<div class="marcador"><span class="y">Amarillo ${t.A}</span> &nbsp;·&nbsp; <span style="color:var(--b)">Azul ${t.B}</span></div>`; }
+function basta(s) {
+  const b = s.b || {}, tot = totalBasta(st);
+  if (b.estado === 'intro' || b.estado === 'podio') {
+    const gan = tot.A === tot.B ? null : tot.A > tot.B ? 'A' : 'B';
+    const tit = b.estado === 'podio' ? (gan ? `<div class="titulo" style="color:${color(gan)}">¡GANÓ EL ${nomEq(gan).toUpperCase()}!</div>` : `<div class="titulo">¡EMPATE!</div>`)
+      : `<div class="titulo" style="font-size:6vw">BASTA</div><p class="sub mut" style="font-size:1.9vw;margin:1vh 0 3vh">Sale una letra y 6 categorías. Escribe uno por equipo, el resto dicta. El primero que completa y toca ¡BASTA! bloquea al otro. 10 puntos por respuesta, 5 si los dos ponen lo mismo. ${RONDAS_BASTA} rondas.</p>`;
+    pantalla('b-' + b.estado + tot.A + '-' + tot.B, `${tit}
+      <div class="equipos" style="margin-top:2vh">${['A', 'B'].map(e => `<div class="eq ${e}"><h3>${nomEq(e).toUpperCase()}</h3><ul>${EQUIPOS[e].map(id => `<li>${esc(nombreDe(id))}</li>`).join('')}</ul>${b.estado === 'podio' ? `<div class="pts">${tot[e]}</div>` : ''}</div>`).join('')}</div>`) && b.estado === 'podio' && (confeti(), fanfarria());
     return;
   }
-  if (m.estado === 'listo') return pantalla('m-l-' + m.k, `<div class="col centro">
-      <p class="sub" style="color:${color(m.equipo)}">Equipo ${nomEq(m.equipo)}</p>
-      <div class="gigante pop">LE TOCA A ${esc(nombreDe(m.actor).toUpperCase())}</div>
-      <p class="sub mut" style="margin-top:3vh;font-size:2.4vw">Mirá tu celu 🤫 · Cuando estés, tocá "¡Arranco!"</p>
-      <div style="margin-top:4vh">${marcador(s)}</div></div>`);
-  if (m.estado === 'jugando') return pantalla('m-j-' + m.k, `<div class="fila" style="align-items:center">
-      <div class="col"><p class="sub" style="color:${color(m.equipo)}">Equipo ${nomEq(m.equipo)}</p><div class="gigante" style="font-size:7vw">ACTÚA ${esc(nombreDe(m.actor).toUpperCase())}</div><div style="margin-top:4vh">${marcador(s)}</div></div>
-      <div class="col centro"><div class="reloj" id="reloj">${DUR.mimica}</div></div></div>`);
-  if (m.estado === 'fin') { pantalla('m-f-' + m.k + m.ok, `<div class="col centro">
-      <div class="titulo pop" style="color:${m.ok ? 'var(--ok)' : 'var(--no)'}">${m.ok ? '¡ADIVINARON! +1' : '¡TIEMPO!'}</div>
-      <p class="sub mut" style="margin-top:3vh;font-size:2.2vw">La frase era</p>
-      <div class="gigante" style="font-size:5vw;max-width:85vw">${esc(FRASES[m.frase])}</div>
-      <div style="margin-top:4vh">${marcador(s)}</div></div>`) && (m.ok ? (aplauso(), confeti(40)) : bocina()); return; }
+  if (b.estado === 'jugando') {
+    const lado = e => {
+      const r = respBasta(st, b.n, e), ll = r.filter(x => norm(x)[0] === norm(b.letra)[0]).length;
+      return `<div class="eq ${e}" style="justify-content:center"><h3>${nomEq(e).toUpperCase()}</h3>
+        <p class="sub" style="font-size:2.2vw;margin-top:1vh">Escribe ${esc(nombreDe(escriba(s, e)).toUpperCase())}</p>
+        <p class="sub mut" style="font-size:1.8vw;margin-top:3vh">${ll} de ${CATS.length}</p>
+        <div class="barra-prog"><i style="width:${ll / CATS.length * 100}%;background:${color(e)}"></i></div></div>`;
+    };
+    const prog = ['A', 'B'].map(e => respBasta(st, b.n, e).filter(x => norm(x)[0] === norm(b.letra)[0]).length).join('-');
+    return pantalla('b-j-' + b.k + prog, `<div style="display:flex;justify-content:space-between;align-items:baseline"><p class="sub mut" style="font-size:2vw">Ronda ${b.n} de ${RONDAS_BASTA}</p>${marcador(tot)}</div>
+      <div class="fila" style="align-items:stretch;margin-top:2vh">${lado('A')}
+        <div class="col centro" style="flex:.9"><p class="sub">LA LETRA ES</p><div class="letraTV pop">${b.letra}</div><div class="reloj" id="reloj" style="font-size:7vw">${DUR.basta}</div></div>
+        ${lado('B')}</div>`);
+  }
+  if (b.estado === 'revision') {
+    const e = evalBasta(st, b.n);
+    const celda = (x, eq, i) => { const igual = e.A[i].ok && e.B[i].ok && e.A[i].p === 5;
+      return `<td class="r ${x.ok ? '' : 'x'} ${igual ? 'igual' : ''}" data-c="${b.n}_${eq}_${i}">${esc(x.txt) || '—'}<small>${x.p ? '+' + x.p : ''}</small></td>`; };
+    if (pantalla('b-r-' + b.n + JSON.stringify(e) + JSON.stringify(b.anul || {}), `
+      <div style="display:flex;justify-content:space-between;align-items:baseline">
+        <div class="sub" style="font-size:2.6vw">${b.quien ? `🛑 ¡BASTA! LO CANTÓ EL <span style="color:${color(b.quien)}">${nomEq(b.quien).toUpperCase()}</span>` : '⏱️ SE CORTÓ LA RONDA'} · <span class="y">LETRA ${b.letra}</span></div>
+        ${marcador(tot)}</div>
+      <table class="tabla" style="margin-top:1.5vh"><tr><th></th><th style="color:var(--y)">AMARILLO +${e.pts.A}</th><th style="color:var(--b)">AZUL +${e.pts.B}</th></tr>
+      ${CATS.map((c, i) => `<tr><td>${esc(c)}</td>${celda(e.A[i], 'A', i)}${celda(e.B[i], 'B', i)}</tr>`).join('')}</table>
+      <p class="mut" style="font-size:1.3vw;margin-top:.5vh">Tocá una respuesta para anularla (o devolverla). Las que no empiezan con ${b.letra} se anulan solas.</p>`)) {
+      document.querySelectorAll('td.r').forEach(td => td.onclick = () => H.anular(st, td.dataset.c));
+      if (!vistoBasta.has(b.n)) { vistoBasta.add(b.n); bocina(); setTimeout(aplauso, 900); }
+    }
+    return;
+  }
+}
+const vistoBasta = new Set();
+
+/* ───── Rosco ───── */
+function anilloTV(res) {
+  return `<div class="ring">${ROSCO.map((p, i) => { const a = i / ROSCO.length * Math.PI * 2 - Math.PI / 2;
+    return `<span class="${res[p.l] || ''}" style="left:${50 + 44 * Math.cos(a)}%;top:${50 + 44 * Math.sin(a)}%">${p.l}</span>`; }).join('')}</div>`;
+}
+function roscoTV(s) {
+  const k = s.k || {};
+  if (k.estado === 'intro') return pantalla('k-intro', `<div class="col centro"><div class="titulo">EL ROSCO</div>
+    <p class="sub" style="margin-top:3vh;font-size:2.4vw;max-width:70vw">Cada uno juega el suyo en el celu, todos al mismo tiempo. ${ROSCO.length} letras, ${DUR.rosco / 60} minutos.</p>
+    <p class="sub mut" style="margin-top:2vh;font-size:2vw">Si no sabés: Pasapalabra. Gana el que más acierta.</p></div>`);
+  const pres = NOMBRES.map(idDe).filter(id => st.j[id]);
+  const datos = pres.map(id => ({ id, ...rosco(st, id) }));
+  if (k.estado === 'jugando') {
+    return pantalla('k-j-' + k.k + datos.map(d => d.ok + '.' + d.mal).join('|'), `
+      <div style="display:flex;justify-content:space-between;align-items:center"><div class="titulo" style="font-size:4.5vw">EL ROSCO</div><div class="reloj" id="reloj" style="font-size:7vw">${DUR.rosco}</div></div>
+      <div class="jugs" style="margin-top:1vh">${datos.map(d => `<div class="jug ${d.fin ? 'fin' : ''}"><div class="nom">${esc(nombreDe(d.id))}</div>${anilloTV(d.res)}<div class="sc"><span style="color:var(--ok)">✓ ${d.ok}</span> &nbsp; <span style="color:var(--no)">✗ ${d.mal}</span></div></div>`).join('')}</div>`);
+  }
+  if (k.estado === 'fin') {
+    const rk = datos.sort((a, b) => b.ok - a.ok || a.mal - b.mal);
+    const alto = [82, 62, 46], ordenP = [1, 0, 2];
+    pantalla('k-fin', `<div class="titulo centro" style="font-size:5vw;text-align:center">EL ROSCO · GANADORES</div>
+      <div class="podio">${ordenP.map(i => rk[i] ? `<div style="height:${alto[i]}%;background:${i === 0 ? 'var(--y)' : '#2a2a2a'};color:${i === 0 ? '#000' : '#fff'}"><span class="p">${i + 1}°</span><span class="n">${esc(nombreDe(rk[i].id))}</span><span>${rk[i].ok} aciertos</span></div>` : '').join('')}</div>
+      <p class="centro mut" style="text-align:center;font-size:1.8vw;margin-top:1vh">${rk.slice(3).map((d, i) => `${i + 4}° ${esc(nombreDe(d.id))} (${d.ok})`).join(' · ')}</p>`) && (fanfarria(), confeti());
+  }
 }
 
 /* ───── Memes ───── */
@@ -242,7 +308,12 @@ let auto = '';
 function tick() {
   if (!st?.sala) return;
   const s = st.sala; let seg = null, total = 0;
-  if (s.fase === 'mimica' && s.m?.estado === 'jugando') { seg = restante(s.m.k, DUR.mimica); if (seg === 0) unaVez('t' + s.m.k, () => H.tiempo(st)); }
+  if (s.fase === 'basta' && s.b?.estado === 'jugando') { seg = restante(s.b.k, DUR.basta); if (seg === 0) unaVez('b' + s.b.k, () => H.basta(st, null)); }
+  if (s.fase === 'rosco' && s.k?.estado === 'jugando') {
+    seg = restante(s.k.k, DUR.rosco);
+    const pres = presentes(), todos = pres.length && pres.every(id => rosco(st, id).fin);
+    if (seg === 0 || todos) unaVez('k' + s.k.k, () => setTimeout(() => st.sala.k.estado === 'jugando' && H.finRosco(st), todos ? 2000 : 0));
+  }
   if (s.fase === 'meme' && s.r?.estado === 'escribiendo') {
     seg = restante(s.r.k, DUR.meme);
     const todos = presentes().length && presentes().every(id => st.c[s.r.n + '_' + id]?.txt);

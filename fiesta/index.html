@@ -52,6 +52,22 @@
   .opciones button.on { border-color: var(--y); background: #2a2300; }
   .centro { text-align: center; }
   .emoji { font-size: 70px; text-align: center; margin: 12px 0; }
+  .campo { margin-top: 10px; }
+  .campo label { display: block; font-family: BC; font-weight: 700; font-size: 15px; color: var(--mut); text-transform: uppercase; margin-bottom: 4px; }
+  .campo input, .rin { width: 100%; background: #000; color: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 12px 14px; font: 600 22px BC, sans-serif; }
+  .campo input:focus, .rin:focus { outline: none; border-color: var(--y); }
+  .campo input.ok { border-color: var(--ok); }
+  .campo input:disabled { opacity: .5; }
+  .letra { font-family: HV; color: var(--y); font-size: 90px; line-height: 1; text-align: center; }
+  .lista-eq { margin-top: 10px; }
+  .lista-eq div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); padding: 9px 0; font-size: 16px; }
+  .lista-eq b { font-family: BC; font-weight: 900; font-size: 20px; text-transform: uppercase; text-align: right; }
+  .anillo { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin: 6px 0 12px; }
+  .anillo span { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-family: BC; font-weight: 900; font-size: 15px; background: #1f3a8a; color: #fff; }
+  .anillo span.ok { background: var(--ok); color: #000; } .anillo span.mal { background: var(--no); }
+  .anillo span.act { outline: 3px solid var(--y); }
+  .botones2 { display: flex; gap: 10px; } .botones2 .big { flex: 1; } .big.sec { background: #1f3a8a; color: #fff; }
+  .flash { font-family: BC; font-weight: 900; font-size: 34px; text-align: center; padding: 30px 0; }
   .gift { font-family: HV; font-size: 44px; color: var(--y); text-align: center; line-height: 1.05; margin-top: 8px; }
 </style>
 </head>
@@ -59,7 +75,7 @@
 <div id="error" hidden></div>
 <div id="app"><p class="mut centro" style="margin-top:40vh">Conectando…</p></div>
 <script type="module">
-import { SALA, NOMBRES, REGALOS, FRASES, MEMES, DUR, idDe, nombreDe, sub, escuchar, restante, captionsRonda, votosRonda, puntosMeme, puestoDe, H, $, esc, mezclar } from './juego.js';
+import { SALA, NOMBRES, REGALOS, MEMES, DUR, CATS, ROSCO, EQUIPOS, RONDAS_BASTA, idDe, nombreDe, sub, escuchar, restante, captionsRonda, votosRonda, puntosMeme, puestoDe, H, $, esc, mezclar, norm, correcta, escriba, respBasta, evalBasta, totalBasta, rosco } from './juego.js';
 import { setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const KEY = 'fiesta-yo-' + SALA;
@@ -105,7 +121,8 @@ function render() {
     <div class="emoji">🍔</div><h1 class="centro">¡Adentro!</h1>
     <p class="centro">Ya ordenaste los premios. Ahora mirá la tele, que en un toque arrancamos.</p>
     <button class="link" id="cambiar">Cambiar el orden de los premios</button>`, () => $('#cambiar').onclick = () => { editandoRegalos = true; orden = (st.j[yo].rank || []).slice(); claveVista = ''; render(); });
-  if (s.fase === 'mimica') return vistaMimica(s);
+  if (s.fase === 'basta') return vistaBasta(s);
+  if (s.fase === 'rosco') return vistaRosco(s);
   if (s.fase === 'meme') return vistaMeme(s);
   if (s.fase === 'regalos') return vistaRegalo(s);
   if (s.fase === 'fin') return pantalla('fin', `<div class="emoji">🥂</div><h1 class="centro">¡Gracias por este año!</h1><p class="centro">Que el 2027 venga con menos pedidos de Rappi juntos.</p>`);
@@ -185,48 +202,130 @@ function arrastrable(lista) {
   });
 }
 
-/* ───── Mímica ───── */
-let fraseVisible = '';
-function equipoDe(s, id) { return s.equipos?.A?.includes(id) ? 'A' : s.equipos?.B?.includes(id) ? 'B' : null; }
+/* ───── Basta ───── */
 const nombreEq = e => e === 'A' ? 'Amarillo' : 'Azul';
-function vistaMimica(s) {
-  const m = s.m || {}, mio = equipoDe(s, yo), soyActor = m.actor === yo;
-  const chip = e => `<span class="equipo eq${e}">Equipo ${nombreEq(e)}</span>`;
-  if (m.estado === 'equipos') return pantalla('m-eq-' + mio + (s.equipos?.[mio] || []).join(), `
-    <h2>Dígalo con mímica</h2>${mio ? chip(mio) : ''}
-    <div class="card"><p class="mut">Tu equipo</p><h2 style="margin-top:6px">${(s.equipos?.[mio] || []).map(nombreDe).map(esc).join(' · ')}</h2></div>
-    <p class="mut" style="margin-top:14px">Cuando te toque actuar, la frase te aparece solo a vos acá. Tu equipo adivina a los gritos. Nada de hablar ni señalar cosas.</p>`);
-  if (m.estado === 'listo' && soyActor) {
-    const visto = fraseVisible === m.k + m.frase;
-    return pantalla('m-listo-actor-' + m.k + '-' + m.frase + '-' + visto + '-' + m.cambio, `
-      <h2>¡Te toca actuar!</h2>${chip(m.equipo)}
-      ${visto ? `<div class="card"><div class="frase">${esc(FRASES[m.frase])}</div></div>
-        <button class="big" id="go">¡Arranco! ⏱</button>
-        ${m.cambio ? '' : '<button class="link" id="otra">No la entiendo, dame otra (una sola vez)</button>'}`
-        : `<button class="tapa" id="ver">Tapá la pantalla<br>y tocá para ver la frase</button>`}`,
-      () => {
-        const v = $('#ver'); if (v) v.onclick = () => { fraseVisible = m.k + m.frase; claveVista = ''; render(); };
-        const g = $('#go'); if (g) g.onclick = () => H.arrancarMimica(st);
-        const o = $('#otra'); if (o) o.onclick = () => H.otraFrase(st);
-      });
+const chip = e => `<span class="equipo eq${e}">Equipo ${nombreEq(e)}</span>`;
+const miEquipo = () => EQUIPOS.A.includes(yo) ? 'A' : 'B';
+let pendientes = {};
+function guardarCampo(n, eq, i, txt) {
+  clearTimeout(pendientes[i]?.t);
+  const p = { txt };
+  p.prom = new Promise(res => { p.t = setTimeout(() => setDoc(sub('c', `b${n}_${eq}_${i}`), { r: 'b' + n, pid: eq, txt: txt.slice(0, 90), t: Date.now() }).then(res, res), 350); p.res = res; });
+  pendientes[i] = p;
+}
+async function vaciarPendientes(n, eq) {
+  const ps = Object.entries(pendientes); pendientes = {};
+  await Promise.all(ps.map(([i, p]) => { clearTimeout(p.t); return setDoc(sub('c', `b${n}_${eq}_${i}`), { r: 'b' + n, pid: eq, txt: p.txt.slice(0, 90), t: Date.now() }); }));
+}
+function vistaBasta(s) {
+  const b = s.b || {}, eq = miEquipo(), tot = totalBasta(st);
+  if (b.estado === 'intro') return pantalla('b-intro', `
+    <h2>Basta</h2>${chip(eq)}
+    <div class="card"><p class="mut">Tu equipo</p><h2 style="margin-top:6px">${EQUIPOS[eq].map(nombreDe).map(esc).join(' · ')}</h2></div>
+    <p style="margin-top:14px">Sale una letra y hay 6 categorías. En cada ronda escribe uno solo del equipo (te avisa acá) y el resto le dicta.</p>
+    <p style="margin-top:10px">El primer equipo que completa todo toca <b class="y">¡BASTA!</b> y el otro queda bloqueado en el acto.</p>
+    <p class="mut" style="margin-top:10px">10 puntos por respuesta. Si los dos equipos ponen lo mismo, 5 cada uno.</p>`);
+  if (b.estado === 'jugando') {
+    const esc_ = escriba(s, eq);
+    if (esc_ === yo) {
+      const prev = respBasta(st, b.n, eq);
+      const nueva = pantalla('b-esc-' + b.k, `
+        <div style="display:flex;justify-content:space-between;align-items:center">${chip(eq)}<span class="mut">Ronda ${b.n} de ${RONDAS_BASTA}</span></div>
+        <p class="centro" style="margin-top:8px">¡Escribís vos! Con la letra</p><div class="letra">${b.letra}</div>
+        ${CATS.map((c, i) => `<div class="campo"><label>${esc(c)}</label><input data-i="${i}" maxlength="60" autocomplete="off" autocapitalize="sentences" value="${esc(prev[i])}"></div>`).join('')}
+        <button class="big" id="basta" disabled>¡BASTA!</button>
+        <p class="centro mut" style="margin-top:8px;font-size:14px" id="falta"></p>`,
+        () => {
+          const ins = [...document.querySelectorAll('.campo input')];
+          const chequear = () => {
+            let llenos = 0;
+            ins.forEach(x => { const ok = norm(x.value)[0] === norm(b.letra)[0]; x.classList.toggle('ok', ok); if (ok) llenos++; });
+            $('#basta').disabled = llenos < CATS.length;
+            $('#falta').textContent = llenos < CATS.length ? `Te faltan ${CATS.length - llenos} (tienen que empezar con ${b.letra})` : '¡Completo! Tocá BASTA ya';
+          };
+          ins.forEach(x => x.oninput = () => { guardarCampo(b.n, eq, +x.dataset.i, x.value); chequear(); });
+          chequear();
+          $('#basta').onclick = async () => {
+            $('#basta').disabled = true; $('#basta').textContent = '¡BASTA!…';
+            await vaciarPendientes(b.n, eq);
+            await H.basta(st, eq);
+          };
+        });
+      return nueva;
+    }
+    const r = respBasta(st, b.n, eq);
+    return pantalla('b-dic-' + b.k + esc_ + r.join('|'), `
+      <div style="display:flex;justify-content:space-between;align-items:center">${chip(eq)}<span class="mut">Ronda ${b.n} de ${RONDAS_BASTA}</span></div>
+      <div class="letra" style="margin-top:8px">${b.letra}</div>
+      <p class="centro">Escribe <b class="y">${esc(nombreDe(esc_).toUpperCase())}</b>. ¡Dictale!</p>
+      <div class="lista-eq">${CATS.map((c, i) => `<div><span class="mut">${esc(c)}</span><b>${esc(r[i]) || '—'}</b></div>`).join('')}</div>`);
   }
-  if (m.estado === 'listo') return pantalla('m-listo-' + m.k, `
-    <h2>Se prepara ${esc(nombreDe(m.actor).toUpperCase())}</h2>${chip(m.equipo)}
-    <p style="margin-top:14px">${m.equipo === mio ? '¡Es de tu equipo! Preparate para adivinar a los gritos.' : 'Es del otro equipo. Vos mirá y disfrutá.'}</p>`);
-  if (m.estado === 'jugando') return pantalla('m-jug-' + m.k + soyActor, `
-    <h2>${soyActor ? '¡Actuá!' : 'Actúa ' + esc(nombreDe(m.actor).toUpperCase())}</h2>${chip(m.equipo)}
-    <div class="reloj" id="reloj"></div>
-    ${soyActor ? `<div class="card"><div class="frase">${esc(FRASES[m.frase])}</div></div>` : `<p class="centro">${m.equipo === mio ? '¡Adiviná a los gritos!' : 'Silencio, que juega el otro equipo 🤫'}</p>`}`);
-  if (m.estado === 'fin') return pantalla('m-fin-' + m.k + m.ok, `
-    <div class="emoji">${m.ok ? '🎉' : '⌛'}</div><h2 class="centro">${m.ok ? '¡Adivinaron!' : 'No llegaron'}</h2>
-    <div class="card"><p class="mut centro">La frase era</p><div class="frase" style="font-size:30px;padding:10px">${esc(FRASES[m.frase])}</div></div>
-    <p class="centro" style="margin-top:12px">Amarillo <b class="y">${s.puntos?.A || 0}</b> · Azul <b style="color:var(--b)">${s.puntos?.B || 0}</b></p>`);
-  if (m.estado === 'podio') {
-    const a = s.puntos?.A || 0, b = s.puntos?.B || 0, gan = a === b ? null : a > b ? 'A' : 'B';
-    return pantalla('m-podio-' + a + b, `<div class="emoji">${gan === mio ? '🏆' : gan ? '😅' : '🤝'}</div>
-      <h2 class="centro">${gan ? (gan === mio ? '¡Ganó tu equipo!' : 'Ganó el equipo ' + nombreEq(gan)) : '¡Empate!'}</h2>
-      <p class="centro">Amarillo ${a} · Azul ${b}</p>`);
+  if (b.estado === 'revision') {
+    pendientes = {};
+    const e = evalBasta(st, b.n);
+    return pantalla('b-rev-' + b.n + JSON.stringify(e.pts) + JSON.stringify(tot), `
+      <div class="emoji">${b.quien === eq ? '🔥' : b.quien ? '🛑' : '⏱️'}</div>
+      <h2 class="centro">${b.quien ? `¡BASTA! Lo cantó el ${nombreEq(b.quien)}` : 'Se cortó la ronda'}</h2>
+      <p class="centro" style="margin-top:10px">Esta ronda: Amarillo <b class="y">${e.pts.A}</b> · Azul <b style="color:var(--b)">${e.pts.B}</b></p>
+      <p class="centro mut" style="margin-top:6px">Total: Amarillo ${tot.A} · Azul ${tot.B}</p>
+      <p class="centro" style="margin-top:14px">Mirá las respuestas en la tele 📺</p>`);
   }
+  if (b.estado === 'podio') {
+    const gan = tot.A === tot.B ? null : tot.A > tot.B ? 'A' : 'B';
+    return pantalla('b-podio' + tot.A + tot.B, `<div class="emoji">${gan === eq ? '🏆' : gan ? '😅' : '🤝'}</div>
+      <h2 class="centro">${gan ? (gan === eq ? '¡Ganó tu equipo!' : 'Ganó el ' + nombreEq(gan)) : '¡Empate!'}</h2><p class="centro">Amarillo ${tot.A} · Azul ${tot.B}</p>`);
+  }
+}
+
+/* ───── Rosco: cada uno el suyo, todos a la vez ───── */
+let rAct = null, rFlash = null;
+function siguienteLetra(res, desde) {
+  const n = ROSCO.length;
+  for (let k = 1; k <= n; k++) { const i = (desde + k) % n; if (!res[ROSCO[i].l]) return i; }
+  return null;
+}
+function vistaRosco(s) {
+  const k = s.k || {}, me = rosco(st, yo);
+  if (k.estado === 'intro') return pantalla('k-intro', `
+    <h2>El Rosco</h2><p>Cada uno juega el suyo, todos al mismo tiempo. Hay ${ROSCO.length} letras y ${DUR.rosco / 60} minutos.</p>
+    <p style="margin-top:10px">Escribí la respuesta y tocá <b class="y">Responder</b>. Si no sabés, <b style="color:#8fb0ff">Pasapalabra</b> y vuelve al final.</p>
+    <p class="mut" style="margin-top:10px">No importan tildes ni mayúsculas. Gana el que más acierta; si empatan, el que menos se equivocó.</p>
+    <p class="centro" style="margin-top:18px">Esperá que Ivan lo arranque…</p>`);
+  const anillo = act => `<div class="anillo">${ROSCO.map(p => `<span class="${me.res[p.l] || ''} ${p.l === act ? 'act' : ''}">${p.l}</span>`).join('')}</div>`;
+  if (k.estado === 'fin' || me.fin) {
+    const todos = NOMBRES.map(idDe).filter(id => st.j[id]).map(id => ({ id, ...rosco(st, id) })).sort((a, b) => b.ok - a.ok || a.mal - b.mal);
+    const pos = todos.findIndex(x => x.id === yo) + 1;
+    return pantalla('k-fin-' + me.ok + me.mal + k.estado + (k.estado === 'fin' ? pos : ''), `
+      ${anillo('')}<div class="emoji">${k.estado === 'fin' && pos === 1 ? '🏆' : '🎯'}</div>
+      <h2 class="centro">${me.ok} acierto${me.ok === 1 ? '' : 's'} · ${me.mal} error${me.mal === 1 ? '' : 'es'}</h2>
+      <p class="centro">${k.estado === 'fin' ? `Quedaste ${pos}°` : '¡Terminaste! Mirá la tele cómo van los demás.'}</p>`);
+  }
+  if (rAct == null || me.res[ROSCO[rAct]?.l]) rAct = siguienteLetra(me.res, rAct == null ? -1 : rAct);
+  if (rAct == null) return;
+  const P = ROSCO[rAct];
+  if (rFlash) return pantalla('k-flash-' + rFlash.l + rFlash.ok, `${anillo(P.l)}<div class="flash" style="color:${rFlash.ok ? 'var(--ok)' : 'var(--no)'}">${rFlash.ok ? '¡Bien! ✓' : '✗ Era: ' + esc(rFlash.era)}</div><div class="reloj" id="reloj" style="font-size:40px"></div>`);
+  return pantalla('k-' + k.k + '-' + P.l, `
+    ${anillo(P.l)}
+    <div class="letra" style="font-size:64px">${P.l}</div>
+    <p class="centro y bc" style="font-weight:700;font-size:18px;text-transform:uppercase">${P.t === 'C' ? 'Contiene la ' + P.l : 'Empieza con ' + P.l}</p>
+    <p class="centro" style="font-size:21px;margin-top:8px;min-height:58px">${esc(P.d)}</p>
+    <input class="rin" id="rin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Tu respuesta" style="margin-top:10px">
+    <div class="botones2"><button class="big sec" id="pas">Pasapalabra</button><button class="big" id="resp">Responder</button></div>
+    <div class="reloj" id="reloj" style="font-size:40px"></div>`,
+    () => {
+      const inp = $('#rin'); setTimeout(() => inp.focus(), 50);
+      const responder = async () => {
+        const v = inp.value.trim(); if (!v) return inp.focus();
+        const ok = correcta(P, v);
+        rFlash = { l: P.l, ok, era: P.r[0].replace(/\b\w/g, c => c.toUpperCase()) };
+        render();
+        setDoc(sub('v', 'k_' + yo + '_' + P.l), { r: 'k', pid: yo, a: ok ? 'ok' : 'mal', t: Date.now() });
+        setTimeout(() => { rFlash = null; claveVista = ''; render(); }, ok ? 700 : 1500);
+      };
+      $('#resp').onclick = responder;
+      inp.onkeydown = e => { if (e.key === 'Enter') responder(); };
+      $('#pas').onclick = () => { rAct = siguienteLetra(me.res, rAct); claveVista = ''; render(); };
+    });
 }
 
 /* ───── Memes ───── */
@@ -311,7 +410,7 @@ function tick() {
   const el = document.getElementById('reloj'); if (!el || !st?.sala) return;
   const s = st.sala;
   let seg = null;
-  if (s.fase === 'mimica' && s.m?.estado === 'jugando') seg = restante(s.m.k, DUR.mimica);
+  if (s.fase === 'rosco' && s.k?.estado === 'jugando') seg = restante(s.k.k, DUR.rosco);
   if (s.fase === 'meme' && s.r?.estado === 'escribiendo') seg = restante(s.r.k, DUR.meme);
   if (s.fase === 'meme' && s.r?.estado === 'votando') seg = restante(s.r.k, DUR.voto);
   if (seg == null) { el.textContent = ''; return; }

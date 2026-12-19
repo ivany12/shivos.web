@@ -24,11 +24,12 @@
   <h1>CONTROL DE LA NOCHE</h1>
   <div class="estado" id="estado">Conectando…</div>
   <div class="ctl" id="ctl"></div>
+  <div id="anul"></div>
   <div id="jug" style="margin-top:30px"></div>
   <button class="reset" id="reset">Reiniciar todo (borra nombres, memes y votos)</button>
 </div>
 <script type="module">
-import { NOMBRES, REGALOS, FRASES, MEMES, idDe, nombreDe, escuchar, captionsRonda, H, botones, $, esc, sub } from './juego.js';
+import { NOMBRES, REGALOS, MEMES, CATS, idDe, nombreDe, escuchar, captionsRonda, H, botones, $, esc, sub, escriba, evalBasta, totalBasta, rosco } from './juego.js';
 import { deleteDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 let st = null, k = '';
 escuchar(s => { st = s; render(); });
@@ -38,9 +39,14 @@ function render() {
   const conect = NOMBRES.filter(n => st.j[idDe(n)]);
   const ord = NOMBRES.filter(n => st.j[idDe(n)]?.rank?.length === REGALOS.length);
   let txt = `Conectados: <b>${conect.length}/8</b> · Ordenaron premios: <b>${ord.length}/8</b>`;
-  if (s?.fase === 'mimica' && s.m) {
-    txt += `<br>Mímica · Amarillo <b>${s.puntos?.A || 0}</b> · Azul <b>${s.puntos?.B || 0}</b>`;
-    if (s.m.actor) txt += `<br>Turno ${s.m.turno}: <b>${esc(nombreDe(s.m.actor))}</b> · Frase: ${esc(FRASES[s.m.frase] || '')}`;
+  if (s?.fase === 'basta' && s.b) {
+    const t = totalBasta(st);
+    txt += `<br>Basta · Amarillo <b>${t.A}</b> · Azul <b>${t.B}</b>`;
+    if (s.b.n) txt += `<br>Ronda ${s.b.n} · Letra <b>${s.b.letra}</b> · Escriben: ${esc(nombreDe(escriba(s, 'A')))} y ${esc(nombreDe(escriba(s, 'B')))}`;
+  }
+  if (s?.fase === 'rosco' && s.k) {
+    const d = NOMBRES.filter(n => st.j[idDe(n)]).map(n => { const r = rosco(st, idDe(n)); return `${esc(n)} ${r.ok}✓ ${r.mal}✗`; });
+    txt += `<br>Rosco · ${d.join(' · ')}`;
   }
   if (s?.fase === 'meme' && s.r) txt += `<br>Meme <b>${s.r.n}/${MEMES.length}</b> · ${s.r.estado} · textos: <b>${captionsRonda(st, s.r.n).length}</b>`;
   if (s?.fase === 'regalos' && s.g?.orden) txt += `<br>Premios revelados: <b>${s.g.revelados}/${s.g.orden.length}</b>`;
@@ -48,11 +54,24 @@ function render() {
   if (faltan.length && faltan.length < 8) txt += `<br><span class="mut">Faltan ordenar: ${faltan.map(esc).join(', ')}</span>`;
   $('#estado').innerHTML = txt;
   jugadores(conect);
+  anulables();
   const bs = botones(st), nk = bs.map(b => b.t).join('|');
   if (nk === k) return; k = nk;
   $('#ctl').innerHTML = bs.map((b, i) => `<button data-i="${i}" class="${b.tipo || ''}">${esc(b.t)}</button>`).join('');
   $('#ctl').querySelectorAll('button').forEach(el => el.onclick = () => { el.disabled = true; Promise.resolve(bs[+el.dataset.i].f()).finally(() => el.disabled = false); });
 }
+/* Basta: anular respuestas desde el celu */
+let ak = '';
+function anulables() {
+  const s = st.sala, el = $('#anul');
+  if (s?.fase !== 'basta' || s.b?.estado !== 'revision') { if (ak) { el.innerHTML = ''; ak = ''; } return; }
+  const e = evalBasta(st, s.b.n), k = JSON.stringify(e) + JSON.stringify(s.b.anul || {});
+  if (k === ak) return; ak = k;
+  el.innerHTML = `<p class="mut" style="font-size:14px;margin:18px 0 8px">Tocá una respuesta para anularla o devolverla</p>` + CATS.map((c, i) => `<p class="mut" style="font-size:13px;margin-top:8px">${esc(c)}</p>` +
+    ['A', 'B'].map(eq => { const x = e[eq][i]; return `<button data-c="${s.b.n}_${eq}_${i}" style="display:block;width:100%;text-align:left;margin-top:4px;padding:8px 12px;border-radius:10px;border:2px solid ${eq === 'A' ? 'var(--y)' : 'var(--b)'};font-family:BC;font-weight:700;font-size:18px;${x.ok ? '' : 'opacity:.45;text-decoration:line-through'}">${esc(x.txt) || '—'} <span style="float:right">${x.p ? '+' + x.p : ''}</span></button>`; }).join('')).join('');
+  el.querySelectorAll('button').forEach(b => b.onclick = () => H.anular(st, b.dataset.c));
+}
+
 /* Liberar un nombre: si alguien eligió mal o cambió de celu, su nombre vuelve a aparecer para elegir. */
 let jk = '', aLiberar = null;
 function jugadores(conect) {

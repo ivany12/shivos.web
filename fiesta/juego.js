@@ -36,44 +36,52 @@ export const REGALOS = [
   { n: 'Auriculares', e: '🎧' }
 ];
 
-export const FRASES = [
-  'Entran 4 pedidos de Rappi juntos',
-  'Se cortó la luz con la plancha llena',
-  'Cliente que pide sin cebolla, sin tomate, sin lechuga… y con extra cheddar',
-  'El delivery que no encuentra la dirección',
-  'Beautiful Day a las 21 hs',
-  'Dar vuelta 20 medallones al mismo tiempo',
-  'Se terminó el pan un sábado a la noche',
-  'Limpiar la plancha al cierre',
-  'La freidora salpicando',
-  'Atender el teléfono con las manos llenas de salsa',
-  'Viene a retirar y el pedido no está',
-  'Armar una Chipi Chipi',
-  'Cerrar la caja y que no cuadre',
-  'Sacar la basura bajo la lluvia',
-  'Fichar con selfie en la tablet',
-  'Ivan grabando un TikTok en plena hora pico',
-  'Ivan diciendo "esto lo subimos a historias"',
-  'Probar la burger nueva de la Línea Gold',
-  'Pelearse con la impresora de comandas',
-  'Se cayó Fudo',
-  'Llega la carne y no entra en la heladera',
-  'Cliente que pide descuento porque es amigo de Ivan',
-  'Meter 10 burgers en una sola bolsa',
-  'El repartidor en moto bajo la lluvia',
-  'Decir "ya sale" cuando la burger ni está en la plancha',
-  'Comerse una papa del pedido antes de que salga'
+/* ───── Basta (tutti frutti) ───── */
+export const CATS = [
+  'Algo que vendemos o usamos en el local',
+  'Excusa para llegar tarde',
+  'Nombre para una burger nueva',
+  'Algo que dice un cliente pesado',
+  'Algo que se rompe en el local',
+  'Canción para poner en la cocina'
+];
+export const LETRAS = 'ABCDEFGILMNOPRSTV'.split('');
+export const RONDAS_BASTA = 4;
+
+/* ───── Rosco (cada uno juega el suyo, todos al mismo tiempo) ─────
+   t: 'E' empieza con la letra, 'C' contiene la letra. r: respuestas aceptadas. */
+export const ROSCO = [
+  { l: 'A', t: 'E', d: 'Acompañamiento de la carta: ___ de cebolla', r: ['aros'] },
+  { l: 'B', t: 'E', d: 'La cheeseburger más linda, protagonista de cada día 28', r: ['beautiful'] },
+  { l: 'C', t: 'E', d: 'La burger más vendida de Shivo\'s', r: ['chipi chipi', 'chipichipi', 'chipi'] },
+  { l: 'D', t: 'E', d: 'Burger con dos medallones: una burger ___', r: ['doble'] },
+  { l: 'E', t: 'E', d: 'Mes de las vacaciones de verano del equipo', r: ['enero'] },
+  { l: 'F', t: 'E', d: 'El sistema de la caja que a veces se cae', r: ['fudo'] },
+  { l: 'G', t: 'E', d: 'La burger de la Línea Gold con queso dambo y cebolla crispy', r: ['gualicho'] },
+  { l: 'H', t: 'E', d: 'Las papas a caballo llevan ___ frito', r: ['huevo', 'huevos'] },
+  { l: 'I', t: 'E', d: 'El dueño de Shivo\'s', r: ['ivan'] },
+  { l: 'J', t: 'E', d: '___ de naranja: se exprime para tomar en el desayuno', r: ['jugo'] },
+  { l: 'L', t: 'E', d: 'Verdura de hoja verde que va en muchas burgers', r: ['lechuga'] },
+  { l: 'M', t: 'E', d: 'Burger con cebolla caramelizada y panceta, la favorita de los chicos de la secundaria', r: ['mi caramelo', 'micaramelo'] },
+  { l: 'N', t: 'E', d: 'Papas ___: las bolitas que vienen con cada burger', r: ['noisettes', 'noisette', 'noisete', 'noisetes'] },
+  { l: 'O', t: 'E', d: 'Cebolla, en inglés', r: ['onion'] },
+  { l: 'P', t: 'E', d: 'Donde se cocinan los medallones y hay que limpiar al cierre', r: ['plancha'] },
+  { l: 'R', t: 'E', d: 'App de delivery con mochila naranja', r: ['rappi'] },
+  { l: 'S', t: 'E', d: 'La burger con dos provoletas Santa Rosa', r: ['signos'] },
+  { l: 'T', t: 'E', d: 'La calle donde está el local', r: ['tinogasta'] },
+  { l: 'U', t: 'E', d: 'Cantidad de medallones que lleva una burger simple', r: ['uno', '1'] },
+  { l: 'V', t: 'E', d: 'La burger con tres medallones y cinco cheddar', r: ['vicio'] },
+  { l: 'Z', t: 'C', d: 'Comida italiana redonda que NO vendemos', r: ['pizza', 'piza'] }
 ];
 
 export const MEMES = [
-  { img: '../img/ivan.webp', pista: '¿Qué está pensando Ivan en esta foto?' },
-  { img: '../img/hero/09-w.webp', pista: 'Ponele el texto: el cliente cuando…' },
-  { img: '../img/eventos/stand-dia.webp', pista: 'El Festival del Sándwich resumido en una frase' },
-  { img: '../img/hero/02-w.webp', pista: 'El que pidió "una burger chiquita, nada más" recibió esto. ¿Qué dijo?' },
-  { img: '../img/hero/12-w.webp', pista: 'Inventale nombre y descripción a esta papa para el menú' }
+  { img: '../img/ivan.webp', pista: 'Ivan cuando me mando una cagada' },
+  { img: '../img/hero/09-w.webp', pista: 'Ivan saludándome cuando llego tarde' },
+  { img: '../img/eventos/stand-dia.webp', pista: 'Ivan cuando le toca laburar en cocina' },
+  { img: '../img/hero/02-w.webp', pista: 'Cliente enojado porque la hamburguesa llegó mal' }
 ];
 
-export const DUR = { mimica: 60, meme: 75, voto: 30 };
+export const DUR = { meme: 75, voto: 30, basta: 180, rosco: 240 };
 
 /* ───── Firestore ───── */
 export const salaRef = () => doc(db, 'fiesta', SALA);
@@ -106,21 +114,68 @@ export function restante(clave, dur) {
   return Math.max(0, Math.ceil(dur - (Date.now() - vistos[clave]) / 1000));
 }
 
+/* ───── Texto: comparar respuestas sin importar tildes, mayúsculas ni artículos ───── */
+export const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/[^a-z0-9ñ ]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^(el|la|los|las|un|una|unos|unas) /, '');
+function lev(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+export function correcta(preg, resp) {
+  const x = norm(resp).replace(/ /g, ''); if (!x) return false;
+  return preg.r.some(r => { const y = norm(r).replace(/ /g, ''); const tol = y.length >= 9 ? 2 : y.length >= 5 ? 1 : 0; return x === y || lev(x, y) <= tol; });
+}
+
+/* ───── Basta: respuestas y puntos ───── */
+export const escriba = (s, eq) => EQUIPOS[eq][((s.b?.n || 1) - 1 + (s.b?.off?.[eq] || 0)) % EQUIPOS[eq].length];
+export const respBasta = (st, n, eq) => CATS.map((_, i) => st.c[`b${n}_${eq}_${i}`]?.txt || '');
+export function evalBasta(st, n) {
+  const b = st.sala?.b || {}, letra = n === b.n ? b.letra : (b.letras || [])[n - 1];
+  const out = { A: [], B: [], pts: { A: 0, B: 0 } };
+  const A = respBasta(st, n, 'A'), B = respBasta(st, n, 'B');
+  CATS.forEach((_, i) => {
+    const val = (txt, eq) => { const x = norm(txt); return !!x && x[0] === norm(letra)[0] && !(b.anul || {})[`${n}_${eq}_${i}`]; };
+    const vA = val(A[i], 'A'), vB = val(B[i], 'B');
+    const igual = vA && vB && norm(A[i]) === norm(B[i]);
+    const pA = vA ? (igual ? 5 : 10) : 0, pB = vB ? (igual ? 5 : 10) : 0;
+    out.A.push({ txt: A[i], ok: vA, p: pA }); out.B.push({ txt: B[i], ok: vB, p: pB });
+    out.pts.A += pA; out.pts.B += pB;
+  });
+  return out;
+}
+export function totalBasta(st) {
+  const b = st.sala?.b; if (!b) return { A: 0, B: 0 };
+  const hasta = ['revision', 'podio'].includes(b.estado) ? b.n : b.n - 1;
+  const t = { A: 0, B: 0 };
+  for (let n = 1; n <= hasta; n++) { const e = evalBasta(st, n); t.A += e.pts.A; t.B += e.pts.B; }
+  return t;
+}
+
+/* ───── Rosco: estado de cada jugador ───── */
+export function rosco(st, pid) {
+  const res = {}; let ok = 0, mal = 0;
+  for (const p of ROSCO) { const v = st.v['k_' + pid + '_' + p.l]?.a; if (v) { res[p.l] = v; v === 'ok' ? ok++ : mal++; } }
+  return { res, ok, mal, fin: ok + mal === ROSCO.length };
+}
+
 /* ───── Memes: puntaje ───── */
 export function votosRonda(st, r) {
   const cuenta = {};
-  for (const v of Object.values(st.v)) if (v.r === r && v.a) cuenta[v.a] = (cuenta[v.a] || 0) + 1;
+  for (const v of Object.values(st.v)) if (typeof v.r === 'number' && v.r === r && v.a) cuenta[v.a] = (cuenta[v.a] || 0) + 1;
   return cuenta;
 }
 export function captionsRonda(st, r) {
-  return Object.values(st.c).filter(c => c.r === r && c.txt && c.txt.trim());
+  return Object.values(st.c).filter(c => typeof c.r === 'number' && c.r === r && c.txt && c.txt.trim());
 }
 export function puntosMeme(st) {
   /* Solo cuentan las rondas cuyo resultado ya se mostró. */
   const r = st.sala?.r; if (!r) return {};
   const hasta = ['resultado', 'ranking'].includes(r.estado) ? r.n : r.n - 1;
   const p = {};
-  for (const v of Object.values(st.v)) if (v.a && v.r <= hasta) p[v.a] = (p[v.a] || 0) + 1;
+  for (const v of Object.values(st.v)) if (typeof v.r === 'number' && v.a && v.r <= hasta) p[v.a] = (p[v.a] || 0) + 1;
   return p;
 }
 
@@ -165,37 +220,23 @@ export const H = {
   },
   lobby: () => setSala({ fase: 'lobby' }),
 
-  /* Mímica */
-  armarEquipos(st) {
-    // Equipos fijos que eligió Ivan; solo se sortea el orden en que actúan.
-    const A = mezclar(EQUIPOS.A), B = mezclar(EQUIPOS.B);
-    return setSala({ fase: 'mimica', equipos: { A, B }, puntos: { A: 0, B: 0 }, m: { turno: 0, estado: 'equipos', usadas: [] } });
+  /* Basta */
+  empezarBasta: () => setSala({ fase: 'basta', b: { n: 0, estado: 'intro', letras: [], anul: {}, off: { A: 0, B: 0 } } }),
+  rondaBasta(st) {
+    const b = st.sala.b, usadas = b.letras || [];
+    const libres = LETRAS.filter(l => !usadas.includes(l));
+    const letra = libres[Math.floor(Math.random() * libres.length)];
+    return setSala({ b: { ...b, n: b.n + 1, letra, letras: [...usadas, letra], estado: 'jugando', quien: null, k: 'b' + (b.n + 1) + '-' + Date.now() } });
   },
-  siguienteTurno(st) {
-    const s = st.sala, m = s.m || {}, t = (m.turno || 0) + 1;
-    const eq = t % 2 ? 'A' : 'B';
-    const lista = s.equipos[eq];
-    const actor = lista[Math.floor((t - 1) / 2) % lista.length];
-    const usadas = m.usadas || [];
-    let libres = FRASES.map((_, i) => i).filter(i => !usadas.includes(i));
-    if (!libres.length) libres = FRASES.map((_, i) => i);
-    const f = libres[Math.floor(Math.random() * libres.length)];
-    return setSala({ m: { turno: t, equipo: eq, actor, frase: f, usadas: [...usadas, f], estado: 'listo', cambio: 0, k: 'm' + t + '-' + Date.now() } });
-  },
-  otraFrase(st) {
-    const m = st.sala.m; if (m.estado !== 'listo' || m.cambio >= 1) return;
-    let libres = FRASES.map((_, i) => i).filter(i => !m.usadas.includes(i));
-    if (!libres.length) return;
-    const f = libres[Math.floor(Math.random() * libres.length)];
-    return updateDoc(salaRef(), { 'm.frase': f, 'm.usadas': [...m.usadas, f], 'm.cambio': 1, upd: Date.now() });
-  },
-  arrancarMimica: st => st.sala.m.estado === 'listo' && updateDoc(salaRef(), { 'm.estado': 'jugando', 'm.k': 'mj' + st.sala.m.turno + '-' + Date.now(), upd: Date.now() }),
-  adivinaron(st) {
-    const m = st.sala.m; if (m.estado !== 'jugando') return;
-    return updateDoc(salaRef(), { 'm.estado': 'fin', 'm.ok': true, ['puntos.' + m.equipo]: (st.sala.puntos[m.equipo] || 0) + 1, upd: Date.now() });
-  },
-  tiempo: st => st.sala.m.estado === 'jugando' && updateDoc(salaRef(), { 'm.estado': 'fin', 'm.ok': false, upd: Date.now() }),
-  finMimica: () => updateDoc(salaRef(), { 'm.estado': 'podio', upd: Date.now() }),
+  basta: (st, eq) => st.sala.b.estado === 'jugando' && updateDoc(salaRef(), { 'b.estado': 'revision', 'b.quien': eq || null, upd: Date.now() }),
+  anular: (st, clave) => updateDoc(salaRef(), { ['b.anul.' + clave]: !(st.sala.b.anul || {})[clave], upd: Date.now() }),
+  cambiarEscriba: (st, eq) => updateDoc(salaRef(), { ['b.off.' + eq]: ((st.sala.b.off || {})[eq] || 0) + 1, upd: Date.now() }),
+  podioBasta: () => updateDoc(salaRef(), { 'b.estado': 'podio', upd: Date.now() }),
+
+  /* Rosco */
+  empezarRosco: () => setSala({ fase: 'rosco', k: { estado: 'intro' } }),
+  arrancarRosco: () => setSala({ k: { estado: 'jugando', k: 'k-' + Date.now() } }),
+  finRosco: st => setSala({ k: { ...st.sala.k, estado: 'fin' } }),
 
   /* Memes */
   empezarMemes: () => setSala({ fase: 'meme', r: { n: 1, estado: 'escribiendo', k: 'r1-' + Date.now() } }),
@@ -222,21 +263,26 @@ export function botones(st) {
   const s = st.sala;
   if (!s) return [{ t: 'Abrir la fiesta', f: () => H.reiniciar() }];
   const jugadores = NOMBRES.filter(n => st.j[idDe(n)]).length;
-  if (s.fase === 'lobby') return [{ t: `▶ Empezar mímica (${jugadores}/8 conectados)`, f: () => H.armarEquipos(st), tipo: 'go' }, { t: 'Ir a memes', f: () => H.empezarMemes() }, { t: 'Ir a premios', f: () => H.empezarRegalos() }];
-  if (s.fase === 'mimica') {
-    const m = s.m || {};
-    if (m.estado === 'equipos') return [{ t: '▶ Primer turno', f: () => H.siguienteTurno(st), tipo: 'go' }];
-    if (m.estado === 'listo') return [{ t: '▶ ¡Arranca el reloj!', f: () => H.arrancarMimica(st), tipo: 'go' }, ...(m.cambio ? [] : [{ t: 'Cambiar frase', f: () => H.otraFrase(st) }])];
-    if (m.estado === 'jugando') return [{ t: '✓ ¡Adivinaron!', f: () => H.adivinaron(st), tipo: 'go' }, { t: '✗ No adivinaron', f: () => H.tiempo(st), tipo: 'no' }];
-    if (m.estado === 'fin') return [{ t: '▶ Siguiente turno', f: () => H.siguienteTurno(st), tipo: 'go' }, { t: '🏁 Terminar mímica', f: () => H.finMimica() }];
-    if (m.estado === 'podio') return [{ t: '▶ Seguir con los memes', f: () => H.empezarMemes(), tipo: 'go' }, { t: 'Jugar otra vuelta', f: () => updateDoc(salaRef(), { 'm.estado': 'fin', upd: Date.now() }) }];
+  if (s.fase === 'lobby') return [{ t: `▶ Empezar: Basta (${jugadores}/8 conectados)`, f: () => H.empezarBasta(), tipo: 'go' }, { t: 'Ir a memes', f: () => H.empezarMemes() }, { t: 'Ir al rosco', f: () => H.empezarRosco() }, { t: 'Ir a premios', f: () => H.empezarRegalos() }];
+  if (s.fase === 'basta') {
+    const b = s.b || {};
+    if (b.estado === 'intro') return [{ t: '▶ Ronda 1', f: () => H.rondaBasta(st), tipo: 'go' }];
+    if (b.estado === 'jugando') return [{ t: '✋ Cortar la ronda', f: () => H.basta(st, null), tipo: 'no' }, { t: 'Cambiar quién escribe (Amarillo)', f: () => H.cambiarEscriba(st, 'A') }, { t: 'Cambiar quién escribe (Azul)', f: () => H.cambiarEscriba(st, 'B') }];
+    if (b.estado === 'revision') return b.n < RONDAS_BASTA ? [{ t: `▶ Ronda ${b.n + 1}`, f: () => H.rondaBasta(st), tipo: 'go' }] : [{ t: '🏁 Ver ganador', f: () => H.podioBasta(), tipo: 'go' }];
+    if (b.estado === 'podio') return [{ t: '▶ Seguir con los memes', f: () => H.empezarMemes(), tipo: 'go' }];
   }
   if (s.fase === 'meme') {
     const r = s.r;
     if (r.estado === 'escribiendo') return [{ t: '▶ Cerrar y votar', f: () => H.aVotar(st), tipo: 'go' }];
     if (r.estado === 'votando') return [{ t: '▶ Ver resultado', f: () => H.resultado(st), tipo: 'go' }];
     if (r.estado === 'resultado') return [{ t: r.n < MEMES.length ? '▶ Siguiente meme' : '▶ Ver ranking final', f: () => H.siguienteMeme(st), tipo: 'go' }];
-    if (r.estado === 'ranking') return [{ t: '▶ Seguir con los premios 🎁', f: () => H.empezarRegalos(), tipo: 'go' }];
+    if (r.estado === 'ranking') return [{ t: '▶ Seguir con el rosco', f: () => H.empezarRosco(), tipo: 'go' }];
+  }
+  if (s.fase === 'rosco') {
+    const k = s.k || {};
+    if (k.estado === 'intro') return [{ t: '▶ ¡Arranca el rosco!', f: () => H.arrancarRosco(), tipo: 'go' }];
+    if (k.estado === 'jugando') return [{ t: '🏁 Terminar el rosco', f: () => H.finRosco(st), tipo: 'no' }];
+    if (k.estado === 'fin') return [{ t: '▶ Seguir con los premios 🎁', f: () => H.empezarRegalos(), tipo: 'go' }];
   }
   if (s.fase === 'regalos') {
     const g = s.g || {};
