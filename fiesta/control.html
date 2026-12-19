@@ -29,7 +29,7 @@
   <button class="reset" id="reset">Reiniciar todo (borra nombres, memes y votos)</button>
 </div>
 <script type="module">
-import { NOMBRES, REGALOS, MEMES, CATS, idDe, nombreDe, escuchar, captionsRonda, H, botones, $, esc, sub, escriba, evalBasta, totalBasta, rosco } from './juego.js';
+import { NOMBRES, REGALOS, MEMES, CATS, idDe, nombreDe, escuchar, memesRonda, H, botones, $, esc, sub, escriba, evalBasta, totalBasta, rosco } from './juego.js';
 import { deleteDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 let st = null, k = '';
 escuchar(s => { st = s; render(); });
@@ -48,7 +48,7 @@ function render() {
     const d = NOMBRES.filter(n => st.j[idDe(n)]).map(n => { const r = rosco(st, idDe(n)); return `${esc(n)} ${r.ok}✓ ${r.mal}✗`; });
     txt += `<br>Rosco · ${d.join(' · ')}`;
   }
-  if (s?.fase === 'meme' && s.r) txt += `<br>Meme <b>${s.r.n}/${MEMES.length}</b> · ${s.r.estado} · textos: <b>${captionsRonda(st, s.r.n).length}</b>`;
+  if (s?.fase === 'meme' && s.r) txt += `<br>Meme <b>${s.r.n}/${MEMES.length}</b> · ${s.r.estado} · memes listos: <b>${memesRonda(st, s.r.n).length}</b>`;
   if (s?.fase === 'regalos' && s.g?.orden) txt += `<br>Premios revelados: <b>${s.g.revelados}/${s.g.orden.length}</b>`;
   const faltan = NOMBRES.filter(n => !st.j[idDe(n)]?.rank);
   if (faltan.length && faltan.length < 8) txt += `<br><span class="mut">Faltan ordenar: ${faltan.map(esc).join(', ')}</span>`;

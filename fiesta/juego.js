@@ -75,13 +75,20 @@ export const ROSCO = [
 ];
 
 export const MEMES = [
-  { img: '../img/ivan.webp', pista: 'Ivan cuando me mando una cagada' },
-  { img: '../img/hero/09-w.webp', pista: 'Ivan saludándome cuando llego tarde' },
-  { img: '../img/eventos/stand-dia.webp', pista: 'Ivan cuando le toca laburar en cocina' },
-  { img: '../img/hero/02-w.webp', pista: 'Cliente enojado porque la hamburguesa llegó mal' }
+  { pista: 'Ivan cuando me mando una cagada' },
+  { pista: 'Ivan saludándome cuando llego tarde' },
+  { pista: 'Ivan cuando le toca laburar en cocina' },
+  { pista: 'Cliente enojado porque la hamburguesa llegó mal' }
+];
+/* Stickers para el meme: emojis y fotos del local */
+export const STICKERS = [
+  { img: 'stickers/ivan.webp' }, { img: 'stickers/chipi.webp' }, { img: 'stickers/beautiful.webp' }, { img: 'stickers/vicio.webp' },
+  { img: 'stickers/gualicho.webp' }, { img: 'stickers/papas.webp' }, { img: 'stickers/aros.webp' },
+  { e: '😂' }, { e: '😭' }, { e: '😡' }, { e: '🤡' }, { e: '💀' }, { e: '🔥' }, { e: '💩' }, { e: '👑' }, { e: '🤯' }, { e: '🥵' },
+  { e: '😴' }, { e: '🙄' }, { e: '👀' }, { e: '🛵' }, { e: '🍔' }, { e: '🍟' }, { e: '🧅' }, { e: '🧀' }, { e: '⏰' }, { e: '💸' }, { e: '❤️' }
 ];
 
-export const DUR = { meme: 75, voto: 30, rosco: 240, sorteo: 7.2 };
+export const DUR = { dibujo: 180, votoMeme: 15, rosco: 240, sorteo: 7.2 };
 
 /* ───── Firestore ───── */
 export const salaRef = () => doc(db, 'fiesta', SALA);
@@ -89,12 +96,12 @@ export const sub = (c, id) => doc(db, 'fiesta', SALA, c, id);
 export const subCol = c => collection(db, 'fiesta', SALA, c);
 
 export function escuchar(cb) {
-  const st = { sala: null, j: {}, c: {}, v: {} };
+  const st = { sala: null, j: {}, c: {}, v: {}, m: {} };
   let listo = 0;
-  const emit = () => { if (listo >= 4) cb(st); };
+  const emit = () => { if (listo >= 5) cb(st); };
   const marcar = (() => { const v = new Set(); return k => { if (!v.has(k)) { v.add(k); listo++; } }; })();
   onSnapshot(salaRef(), s => { st.sala = s.exists() ? s.data() : null; st.recibido = Date.now(); marcar('s'); emit(); }, err);
-  for (const c of ['j', 'c', 'v']) {
+  for (const c of ['j', 'c', 'v', 'm']) {
     onSnapshot(subCol(c), q => { st[c] = {}; q.forEach(d => st[c][d.id] = d.data()); marcar(c); emit(); }, err);
   }
 }
@@ -161,21 +168,20 @@ export function rosco(st, pid) {
   return { res, ok, mal, fin: ok + mal === ROSCO.length };
 }
 
-/* ───── Memes: puntaje ───── */
-export function votosRonda(st, r) {
-  const cuenta = {};
-  for (const v of Object.values(st.v)) if (typeof v.r === 'number' && v.r === r && v.a) cuenta[v.a] = (cuenta[v.a] || 0) + 1;
-  return cuenta;
+/* ───── Memes dibujados: votos y puntaje (👍 suma, 👎 resta, 😐 no cambia) ───── */
+export const memesRonda = (st, r) => Object.values(st.m).filter(x => x.r === r && x.img);
+export const votoId = (r, autor, votante) => `m${r}_${autor}_${votante}`;
+export function votosDe(st, r, autor) {
+  const out = { up: 0, no: 0, meh: 0, quien: [] };
+  for (const [id, v] of Object.entries(st.v)) if (id.startsWith(`m${r}_${autor}_`) && out[v.a] != null) { out[v.a]++; out.quien.push(v.pid); }
+  return out;
 }
-export function captionsRonda(st, r) {
-  return Object.values(st.c).filter(c => typeof c.r === 'number' && c.r === r && c.txt && c.txt.trim());
-}
+export const puntaje = (st, r, autor) => { const v = votosDe(st, r, autor); return v.up - v.no; };
 export function puntosMeme(st) {
-  /* Solo cuentan las rondas cuyo resultado ya se mostró. */
   const r = st.sala?.r; if (!r) return {};
   const hasta = ['resultado', 'ranking'].includes(r.estado) ? r.n : r.n - 1;
   const p = {};
-  for (const v of Object.values(st.v)) if (typeof v.r === 'number' && v.a && v.r <= hasta) p[v.a] = (p[v.a] || 0) + 1;
+  for (let n = 1; n <= hasta; n++) for (const x of memesRonda(st, n)) p[x.pid] = (p[x.pid] || 0) + puntaje(st, n, x.pid);
   return p;
 }
 
@@ -212,7 +218,7 @@ export function puestoDe(st, id, g) {
 /* ───── Acciones del anfitrión (las usan la tele y el control) ───── */
 export const H = {
   async reiniciar() {
-    for (const c of ['j', 'c', 'v']) {
+    for (const c of ['j', 'c', 'v', 'm']) {
       const q = await getDocs(subCol(c));
       const b = writeBatch(db); q.forEach(d => b.delete(d.ref)); await b.commit();
     }
@@ -240,13 +246,21 @@ export const H = {
   finRosco: st => setSala({ k: { ...st.sala.k, estado: 'fin' } }),
 
   /* Memes */
-  empezarMemes: () => setSala({ fase: 'meme', r: { n: 1, estado: 'escribiendo', k: 'r1-' + Date.now() } }),
-  aVotar: st => setSala({ r: { ...st.sala.r, estado: 'votando', k: 'v' + st.sala.r.n + '-' + Date.now() } }),
-  resultado: st => setSala({ r: { ...st.sala.r, estado: 'resultado' } }),
+  empezarMemes: () => setSala({ fase: 'meme', r: { n: 1, estado: 'dibujando', k: 'r1-' + Date.now() } }),
+  aVotar(st) {
+    const r = st.sala.r, orden = mezclar(memesRonda(st, r.n).map(x => x.pid));
+    if (!orden.length) return setSala({ r: { ...r, estado: 'resultado', orden: [] } });
+    return setSala({ r: { ...r, estado: 'votando', orden, i: 0, k: 'v' + r.n + '-0-' + Date.now() } });
+  },
+  siguienteVoto(st) {
+    const r = st.sala.r;
+    if (r.i + 1 >= r.orden.length) return setSala({ r: { ...r, estado: 'resultado' } });
+    return setSala({ r: { ...r, i: r.i + 1, k: 'v' + r.n + '-' + (r.i + 1) + '-' + Date.now() } });
+  },
   siguienteMeme(st) {
     const n = st.sala.r.n + 1;
     if (n > MEMES.length) return setSala({ r: { n: st.sala.r.n, estado: 'ranking' } });
-    return setSala({ r: { n, estado: 'escribiendo', k: 'r' + n + '-' + Date.now() } });
+    return setSala({ r: { n, estado: 'dibujando', k: 'r' + n + '-' + Date.now() } });
   },
 
   /* Regalos */
@@ -275,8 +289,8 @@ export function botones(st) {
   }
   if (s.fase === 'meme') {
     const r = s.r;
-    if (r.estado === 'escribiendo') return [{ t: '▶ Cerrar y votar', f: () => H.aVotar(st), tipo: 'go' }];
-    if (r.estado === 'votando') return [{ t: '▶ Ver resultado', f: () => H.resultado(st), tipo: 'go' }];
+    if (r.estado === 'dibujando') return [{ t: `▶ Cerrar y votar (${memesRonda(st, r.n).length} listos)`, f: () => H.aVotar(st), tipo: 'go' }];
+    if (r.estado === 'votando') return [{ t: r.i + 1 < r.orden.length ? `▶ Siguiente meme (${r.i + 2} de ${r.orden.length})` : '▶ Ver resultado', f: () => H.siguienteVoto(st), tipo: 'go' }];
     if (r.estado === 'resultado') return [{ t: r.n < MEMES.length ? '▶ Siguiente meme' : '▶ Ver ranking final', f: () => H.siguienteMeme(st), tipo: 'go' }];
     if (r.estado === 'ranking') return [{ t: '▶ Seguir con el rosco', f: () => H.empezarRosco(), tipo: 'go' }];
   }

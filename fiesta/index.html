@@ -68,6 +68,28 @@
   .anillo span.act { outline: 3px solid var(--y); }
   .botones2 { display: flex; gap: 10px; } .botones2 .big { flex: 1; } .big.sec { background: #1f3a8a; color: #fff; }
   .flash { font-family: BC; font-weight: 900; font-size: 34px; text-align: center; padding: 30px 0; }
+  .ed .lienzo { position: relative; border-radius: 12px; overflow: hidden; border: 2px solid var(--line); }
+  .ed canvas { display: block; width: 100%; height: auto; touch-action: none; background: #fff; }
+  .selbar { position: absolute; display: flex; gap: 4px; background: rgba(0,0,0,.8); border-radius: 10px; padding: 4px; }
+  .selbar button { width: 42px; height: 36px; font-size: 18px; }
+  .fila-ed { display: flex; gap: 6px; margin-top: 8px; align-items: center; flex-wrap: wrap; }
+  .fila-ed .col { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #444; }
+  .fila-ed .col.on { outline: 3px solid var(--y); outline-offset: 2px; }
+  .fila-ed .gro { width: 40px; height: 36px; border-radius: 10px; background: #1b1b1b; display: grid; place-items: center; border: 2px solid transparent; }
+  .fila-ed .gro i { display: block; background: #fff; border-radius: 50%; }
+  .fila-ed .gro.on, .fila-ed .h.on { border-color: var(--y); }
+  .fila-ed .h { height: 36px; padding: 0 10px; border-radius: 10px; background: #1b1b1b; border: 2px solid transparent; font-size: 15px; }
+  .lbl { font-family: BC; font-weight: 700; font-size: 14px; text-transform: uppercase; margin-top: 10px; }
+  .stk { display: flex; gap: 6px; overflow-x: auto; padding: 6px 0; -webkit-overflow-scrolling: touch; }
+  .stk button, .stk .foto { flex: 0 0 auto; width: 52px; height: 52px; border-radius: 12px; background: #1b1b1b; font-size: 30px; display: grid; place-items: center; }
+  .stk img { max-width: 44px; max-height: 44px; }
+  .stk .foto { font-size: 20px; line-height: 1; text-align: center; } .stk .foto span { font-size: 10px; display: block; font-family: BC; font-weight: 700; }
+  .txts { display: grid; gap: 6px; margin-top: 8px; }
+  .txts input { background: #000; color: #fff; border: 2px solid var(--line); border-radius: 10px; padding: 10px 12px; font: 700 18px BC, sans-serif; text-transform: uppercase; }
+  .meme-img { display: block; width: 100%; border-radius: 12px; }
+  .votos3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .votos3 button { font-size: 40px; padding: 14px 0; border-radius: 16px; background: var(--card); border: 3px solid var(--line); }
+  .votos3 button.on { border-color: var(--y); background: #2a2300; }
   .gift { font-family: HV; font-size: 44px; color: var(--y); text-align: center; line-height: 1.05; margin-top: 8px; }
 </style>
 </head>
@@ -75,7 +97,8 @@
 <div id="error" hidden></div>
 <div id="app"><p class="mut centro" style="margin-top:40vh">Conectando…</p></div>
 <script type="module">
-import { SALA, NOMBRES, REGALOS, MEMES, DUR, CATS, ROSCO, EQUIPOS, RONDAS_BASTA, idDe, nombreDe, sub, escuchar, restante, captionsRonda, votosRonda, puntosMeme, puestoDe, H, $, esc, mezclar, norm, correcta, escriba, respBasta, evalBasta, totalBasta, rosco } from './juego.js';
+import { SALA, NOMBRES, REGALOS, MEMES, DUR, CATS, ROSCO, EQUIPOS, RONDAS_BASTA, idDe, nombreDe, sub, escuchar, restante, puestoDe, H, $, esc, mezclar, norm, correcta, escriba, respBasta, evalBasta, totalBasta, rosco, memesRonda, votoId, votosDe, puntaje, puntosMeme } from './juego.js';
+import { montarEditor, estadoRonda } from './dibujo.js';
 import { setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const KEY = 'fiesta-yo-' + SALA;
@@ -332,69 +355,52 @@ function vistaRosco(s) {
     });
 }
 
-/* ───── Memes ───── */
+/* ───── Memes: cada uno dibuja el suyo ───── */
+let editor = null, editandoMeme = false, enviando = false;
+async function enviarMeme(r) {
+  if (!editor || enviando) return; enviando = true;
+  try { await setDoc(sub('m', r.n + '_' + yo), { r: r.n, pid: yo, img: editor.exportar(), t: Date.now() }); editandoMeme = false; }
+  catch (e) { alert('No se pudo mandar el meme. Probá de nuevo.'); }
+  finally { enviando = false; claveVista = ''; render(); }
+}
 function vistaMeme(s) {
-  const r = s.r, M = MEMES[r.n - 1], miC = st.c[r.n + '_' + yo];
-  if (r.estado === 'escribiendo') {
-    const enviado = !!miC && !editandoMeme;
-    if (enviado) return pantalla('me-env-' + r.k + miC.txt, `
-      <h2>Meme ${r.n} de ${MEMES.length}</h2>
-      <div class="foto"><img src="${M.img}" alt=""></div>
-      <div class="card"><p class="mut">Mandaste</p><p class="meme-txt" style="font-size:26px;margin-top:6px">${esc(miC.txt)}</p></div>
-      <div class="reloj" id="reloj"></div>
-      <button class="link" id="editar">Cambiar mi texto</button>`, () => $('#editar').onclick = () => { editandoMeme = true; borrador = miC.txt; claveVista = ''; render(); });
-    return pantalla('me-esc-' + r.k + editandoMeme, `
-      <h2>Meme ${r.n} de ${MEMES.length}</h2>
-      <div class="foto"><img src="${M.img}" alt=""></div>
-      <p style="margin-top:12px"><b class="y">${esc(M.pista)}</b></p>
-      <textarea id="txt" maxlength="90" placeholder="Escribí algo que haga reír…">${esc(borrador)}</textarea>
-      <div class="cuenta"><span id="n">${borrador.length}</span>/90</div>
+  const r = s.r, M = MEMES[r.n - 1], mio = st.m[r.n + '_' + yo];
+  if (r.estado === 'dibujando') {
+    if (mio && !editandoMeme) { editor = null; return pantalla('me-ok-' + r.k + mio.t, `
+      <h2>¡Listo tu meme!</h2><p class="mut">Esperá a que terminen los demás.</p>
+      <img class="meme-img" src="${mio.img}" alt="" style="margin-top:10px">
       <div class="reloj" id="reloj" style="font-size:40px"></div>
-      <button class="big" id="enviar">Mandar</button>`,
-      () => {
-        const t = $('#txt');
-        t.oninput = () => { borrador = t.value; $('#n').textContent = t.value.length; };
-        $('#enviar').onclick = async () => {
-          const v = t.value.trim(); if (!v) { t.focus(); return; }
-          $('#enviar').disabled = true;
-          await setDoc(sub('c', r.n + '_' + yo), { r: r.n, pid: yo, txt: v.slice(0, 90), t: Date.now() });
-          editandoMeme = false; borrador = ''; claveVista = ''; render();
-        };
-      });
+      <button class="link" id="editar">Volver a editarlo</button>`, () => $('#editar').onclick = () => { editandoMeme = true; claveVista = ''; render(); }); }
+    return pantalla('me-ed-' + r.k, `
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="font-size:22px;margin:0">Meme ${r.n} de ${MEMES.length}</h2><span class="reloj" id="reloj" style="font-size:30px;margin:0"></span></div>
+      <p style="margin:6px 0 8px"><b class="y">${esc(M.pista)}</b></p>
+      <div id="editor"></div>
+      <button class="big" id="listo">¡Listo, mandar!</button>`,
+      () => { editor = montarEditor($('#editor'), SALA + '-' + r.k, null); $('#listo').onclick = () => enviarMeme(r); });
   }
   if (r.estado === 'votando') {
-    const lista = ordenEstable(captionsRonda(st, r.n), r.k);
-    const miVoto = st.v[r.n + '_' + yo]?.a;
-    const otras = lista.filter(c => c.pid !== yo);
-    return pantalla('me-vot-' + r.k + miVoto + otras.length, `
-      <h2>¿Cuál es el más gracioso?</h2>
-      <p class="mut">Tu voto es secreto. El tuyo no aparece.</p>
-      ${otras.length ? `<div class="opciones">${otras.map(c => `<button data-a="${c.pid}" class="${miVoto === c.pid ? 'on' : ''}">${esc(c.txt)}</button>`).join('')}</div>` : '<p style="margin-top:12px">Nadie más mandó texto en esta ronda.</p>'}
-      ${miVoto ? '<p class="centro y" style="margin-top:12px">¡Votado! Podés cambiarlo hasta que cierre.</p>' : ''}
-      <div class="reloj" id="reloj" style="font-size:40px"></div>`,
-      () => document.querySelectorAll('.opciones button').forEach(b => b.onclick = () =>
-        setDoc(sub('v', r.n + '_' + yo), { r: r.n, pid: yo, a: b.dataset.a, t: Date.now() })));
+    editor = null;
+    const autor = r.orden[r.i], x = st.m[r.n + '_' + autor], miV = st.v[votoId(r.n, autor, yo)]?.a;
+    if (autor === yo) return pantalla('me-v-' + r.k + 'yo', `<p class="mut">Meme ${r.i + 1} de ${r.orden.length}</p>${x ? `<img class="meme-img" src="${x.img}" alt="">` : ''}<h2 class="centro" style="margin-top:12px">¡Este es el tuyo! 🤫</h2><p class="centro mut">Hacete el distraído.</p>`);
+    return pantalla('me-v-' + r.k + miV, `
+      <p class="mut">Meme ${r.i + 1} de ${r.orden.length} · <b class="y">${esc(M.pista)}</b></p>
+      ${x ? `<img class="meme-img" src="${x.img}" alt="" style="margin-top:6px">` : ''}
+      <div class="votos3">${[['no', '👎'], ['meh', '😐'], ['up', '👍']].map(([k, e]) => `<button data-a="${k}" class="${miV === k ? 'on' : ''}">${e}</button>`).join('')}</div>`,
+      () => document.querySelectorAll('.votos3 button').forEach(b => b.onclick = () =>
+        setDoc(sub('v', votoId(r.n, autor, yo)), { r: 'm' + r.n, pid: yo, a: b.dataset.a, t: Date.now() })));
   }
   if (r.estado === 'resultado') {
-    const cuenta = votosRonda(st, r.n), mios = cuenta[yo] || 0;
-    const max = Math.max(0, ...Object.values(cuenta));
-    const gane = mios > 0 && mios === max;
-    return pantalla('me-res-' + r.n + mios, `<div class="emoji">${gane ? '👑' : mios ? '😏' : '😶'}</div>
-      <h2 class="centro">${gane ? '¡El tuyo ganó!' : mios ? `Sacaste ${mios} voto${mios > 1 ? 's' : ''}` : 'Esta vez no sumaste'}</h2><p class="centro mut">Mirá la tele.</p>`);
+    editor = null;
+    const lista = memesRonda(st, r.n).map(x => ({ pid: x.pid, p: puntaje(st, r.n, x.pid) })).sort((a, b) => b.p - a.p);
+    const pos = lista.findIndex(x => x.pid === yo) + 1, p = lista.find(x => x.pid === yo)?.p;
+    return pantalla('me-res-' + r.n + pos + p, `<div class="emoji">${pos === 1 ? '👑' : pos ? '😏' : '😶'}</div>
+      <h2 class="centro">${pos ? (pos === 1 ? '¡Tu meme ganó la ronda!' : `Quedaste ${pos}° con ${p} punto${Math.abs(p) === 1 ? '' : 's'}`) : 'Esta ronda no mandaste meme'}</h2><p class="centro mut">Mirá la tele.</p>`);
   }
   if (r.estado === 'ranking') {
-    const p = puntosMeme(st), rk = NOMBRES.map(idDe).sort((a, b) => (p[b] || 0) - (p[a] || 0));
+    const p = puntosMeme(st), rk = NOMBRES.map(idDe).filter(id => st.j[id]).sort((a, b) => (p[b] || 0) - (p[a] || 0));
     const pos = rk.indexOf(yo) + 1;
-    return pantalla('me-rk', `<div class="emoji">${pos === 1 ? '🏆' : '😂'}</div><h2 class="centro">Quedaste ${pos}° con ${p[yo] || 0} votos</h2><p class="centro mut">Ahora… los premios 🎁</p>`);
+    return pantalla('me-rk', `<div class="emoji">${pos === 1 ? '🏆' : '😂'}</div><h2 class="centro">Quedaste ${pos}° con ${p[yo] || 0} puntos</h2><p class="centro mut">Ahora… el rosco 🎯</p>`);
   }
-}
-let editandoMeme = false;
-const ordenes = {};
-function ordenEstable(lista, k) {
-  if (!ordenes[k]) ordenes[k] = {};
-  const o = ordenes[k];
-  lista.forEach(c => { if (!(c.pid in o)) o[c.pid] = Math.random(); });
-  return lista.slice().sort((a, b) => o[a.pid] - o[b.pid]);
 }
 
 /* ───── Regalos: revelación ───── */
@@ -415,8 +421,11 @@ function tick() {
   const s = st.sala;
   let seg = null;
   if (s.fase === 'rosco' && s.k?.estado === 'jugando') seg = restante(s.k.k, DUR.rosco);
-  if (s.fase === 'meme' && s.r?.estado === 'escribiendo') seg = restante(s.r.k, DUR.meme);
-  if (s.fase === 'meme' && s.r?.estado === 'votando') seg = restante(s.r.k, DUR.voto);
+  if (s.fase === 'meme' && s.r?.estado === 'dibujando') {
+    seg = restante(s.r.k, DUR.dibujo);
+    // Se acabó el tiempo: manda lo que tenga dibujado.
+    if (seg === 0 && editor && !enviando && !editor.vacio() && (!st.m[s.r.n + '_' + yo] || editandoMeme)) enviarMeme(s.r);
+  }
   if (seg == null) { el.textContent = ''; return; }
   el.textContent = seg; el.classList.toggle('poco', seg <= 10);
 }

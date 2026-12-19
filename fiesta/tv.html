@@ -74,6 +74,12 @@
   .ring { position: relative; width: 11vw; height: 11vw; margin: .6vh 0; }
   .ring span { position: absolute; width: 1.7vw; height: 1.7vw; margin: -.85vw; border-radius: 50%; background: #1f3a8a; display: grid; place-items: center; font-family: BC; font-weight: 900; font-size: 1vw; transition: background .3s; }
   .ring span.ok { background: var(--ok); color: #000; } .ring span.mal { background: var(--no); }
+  .memeTV { max-height: 100%; max-width: 100%; border-radius: 1vw; display: block; box-shadow: 0 1vw 3vw rgba(0,0,0,.6); }
+  .marco { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  .grilla-memes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1vw; align-content: start; }
+  .mini { background: var(--card); border-radius: .8vw; padding: .5vw; text-align: center; font-family: BC; font-weight: 700; font-size: 1.5vw; }
+  .mini img { width: 100%; border-radius: .5vw; display: block; margin-bottom: .4vh; }
+  .mini b { font-family: HV; color: var(--y); }
   .gift { font-family: HV; color: var(--y); font-size: 8vw; line-height: 1; }
   .lista-reg { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.2vw; }
   .lista-reg div { background: var(--card); border-radius: 1vw; padding: 1.4vw; font-family: BC; font-weight: 700; font-size: 2vw; }
@@ -90,7 +96,7 @@
 <div id="pantalla"></div>
 <div id="barra"><span class="marca">SHIVO'S AWARDS 2026</span><div class="ctl" id="ctl"></div></div>
 <script type="module">
-import { SALA, NOMBRES, REGALOS, MEMES, DUR, CATS, ROSCO, EQUIPOS, RONDAS_BASTA, idDe, nombreDe, escuchar, restante, captionsRonda, votosRonda, puntosMeme, puestoDe, H, botones, $, esc, mezclar, norm, escriba, respBasta, evalBasta, totalBasta, rosco } from './juego.js';
+import { SALA, NOMBRES, REGALOS, MEMES, DUR, CATS, ROSCO, EQUIPOS, RONDAS_BASTA, idDe, nombreDe, escuchar, restante, puestoDe, H, botones, $, esc, mezclar, norm, escriba, respBasta, evalBasta, totalBasta, rosco, memesRonda, votoId, votosDe, puntaje, puntosMeme } from './juego.js';
 
 let st = null, clave = '', ctlClave = '';
 const P = new URLSearchParams(location.search);
@@ -255,45 +261,46 @@ function roscoTV(s) {
   }
 }
 
-/* ───── Memes ───── */
+/* ───── Memes dibujados ───── */
 const presentes = () => NOMBRES.map(idDe).filter(id => st.j[id]);
-const ordenes = {};
-function ordenEstable(lista, k) { const o = ordenes[k] || (ordenes[k] = {}); lista.forEach(c => { if (!(c.pid in o)) o[c.pid] = Math.random(); }); return lista.slice().sort((a, b) => o[a.pid] - o[b.pid]); }
+const pts = n => (n > 0 ? '+' : '') + n;
 function meme(s) {
   const r = s.r, M = MEMES[r.n - 1];
-  if (r.estado === 'escribiendo') {
-    const mandaron = captionsRonda(st, r.n).map(c => c.pid);
-    return pantalla('me-e-' + r.k + mandaron.join(), `<div class="fila">
-      <div class="col" style="flex:1.3"><div class="meme"><img src="${M.img}" alt=""></div></div>
-      <div class="col"><p class="sub mut" style="font-size:2vw">Meme ${r.n} de ${MEMES.length}</p><div class="sub y" style="font-size:3.4vw;margin:1vh 0 2vh">${esc(M.pista)}</div>
-        <p class="mut" style="font-size:1.8vw">Escribilo desde el celu. Es anónimo hasta el final.</p>
-        <div class="chips">${presentes().map(id => `<span class="chip ${mandaron.includes(id) ? 'on' : ''}">${esc(nombreDe(id))}</span>`).join('')}</div>
-        <div class="reloj" id="reloj" style="font-size:10vw;margin-top:3vh">${DUR.meme}</div></div></div>`);
+  if (r.estado === 'dibujando') {
+    const listos = memesRonda(st, r.n).map(x => x.pid);
+    return pantalla('me-d-' + r.k + listos.join(), `<div class="col centro">
+      <p class="sub mut" style="font-size:2vw">Meme ${r.n} de ${MEMES.length} · ¡A dibujar en el celu!</p>
+      <div class="gigante" style="font-size:6vw;max-width:85vw;margin:2vh 0">${esc(M.pista)}</div>
+      <div class="chips" style="justify-content:center">${presentes().map(id => `<span class="chip ${listos.includes(id) ? 'on' : ''}">${esc(nombreDe(id))}${listos.includes(id) ? ' ✓' : ''}</span>`).join('')}</div>
+      <div class="reloj" id="reloj" style="font-size:9vw;margin-top:3vh">${DUR.dibujo}</div></div>`);
   }
-  if (r.estado === 'votando' || r.estado === 'resultado') {
-    const caps = ordenEstable(captionsRonda(st, r.n), r.n);
-    const cuenta = votosRonda(st, r.n);
-    if (r.estado === 'votando') {
-      const votaron = Object.values(st.v).filter(v => v.r === r.n).length;
-      return pantalla('me-v-' + r.k + caps.length + '-' + votaron, `<div class="fila">
-        <div class="col" style="flex:.8"><div class="meme"><img src="${M.img}" alt=""></div><p class="sub" style="font-size:2.2vw;margin-top:2vh">¡A votar desde el celu! <span class="mut">${votaron}/${presentes().length}</span></p><div class="reloj" id="reloj" style="font-size:7vw">${DUR.voto}</div></div>
-        <div class="col"><div class="caps ${caps.length > 5 ? 'compacta' : ''}">${caps.map((c, i) => `<div class="cap subir" style="animation-delay:${i * .15}s"><b>${i + 1}</b>${esc(c.txt)}</div>`).join('') || '<p class="sub">Nadie mandó nada 😅</p>'}</div></div></div>`);
-    }
-    const lista = caps.slice().sort((a, b) => (cuenta[b.pid] || 0) - (cuenta[a.pid] || 0));
-    const top = lista[0], max = top ? (cuenta[top.pid] || 0) : 0;
-    const ganadores = lista.filter(c => (cuenta[c.pid] || 0) === max && max > 0);
-    pantalla('me-r-' + r.n, `<div class="fila">
-        <div class="col" style="flex:1.2"><div class="meme">${top ? `<img src="${M.img}" alt=""><div class="arriba meme-txt pop">${esc(top.txt)}</div>` : ''}</div>
-          ${max ? `<p class="sub" style="margin-top:2vh">👑 ${ganadores.map(c => esc(nombreDe(c.pid).toUpperCase())).join(', ').replace(/, ([^,]*)$/, ' y $1')} <span class="y">· ${max} voto${max > 1 ? 's' : ''}</span></p>` : '<p class="sub" style="margin-top:2vh">Nadie votó 🙃</p>'}</div>
-        <div class="col"><div class="caps ${lista.length > 5 ? 'compacta' : ''}">${lista.map(c => `<div class="cap ${ganadores.includes(c) ? 'gana' : ''}"><b>${cuenta[c.pid] || 0}</b>${esc(c.txt)}<span class="autor">${esc(nombreDe(c.pid))}</span></div>`).join('')}</div></div></div>`) && max && (aplauso(), confeti(60));
+  if (r.estado === 'votando') {
+    const autor = r.orden[r.i], x = st.m[r.n + '_' + autor];
+    const v = votosDe(st, r.n, autor), deben = presentes().filter(id => id !== autor).length;
+    return pantalla('me-v-' + r.k + (v.up + v.no + v.meh), `
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><p class="sub y" style="font-size:2.4vw">${esc(M.pista)}</p><p class="sub mut" style="font-size:2vw">Meme ${r.i + 1} de ${r.orden.length}</p></div>
+      <div class="fila" style="margin-top:1.5vh">
+        <div class="marco" style="flex:3">${x ? `<img class="memeTV pop" src="${x.img}" alt="">` : ''}</div>
+        <div class="col centro" style="flex:1"><p class="sub" style="font-size:2.4vw">¡Votá en el celu!</p><p style="font-size:5vw;margin:2vh 0">👎 😐 👍</p>
+          <p class="sub mut" style="font-size:2vw">${v.up + v.no + v.meh} de ${deben} votaron</p><div class="reloj" id="reloj" style="font-size:6vw;margin-top:2vh">${DUR.votoMeme}</div></div></div>`);
+  }
+  if (r.estado === 'resultado') {
+    const lista = memesRonda(st, r.n).map(x => ({ ...x, v: votosDe(st, r.n, x.pid), p: puntaje(st, r.n, x.pid) })).sort((a, b) => b.p - a.p);
+    const top = lista[0], gan = lista.filter(x => top && x.p === top.p);
+    pantalla('me-r-' + r.n, top ? `<div class="fila">
+        <div class="col" style="flex:1.1;min-height:0"><p class="sub" style="font-size:2.6vw">👑 ${gan.map(x => esc(nombreDe(x.pid).toUpperCase())).join(' y ')} <span class="y">${pts(top.p)}</span></p>
+          <div class="marco" style="margin-top:1vh"><img class="memeTV pop" src="${top.img}" alt=""></div></div>
+        <div class="col" style="justify-content:flex-start"><p class="sub mut" style="font-size:1.8vw;margin-bottom:1vh">${esc(M.pista)}</p>
+          <div class="grilla-memes">${lista.map(x => `<div class="mini"><img src="${x.img}" alt="">${esc(nombreDe(x.pid))} <b>${pts(x.p)}</b><br><span class="mut">👍${x.v.up} 😐${x.v.meh} 👎${x.v.no}</span></div>`).join('')}</div></div></div>`
+      : `<div class="col centro"><div class="titulo">Nadie mandó meme 🙃</div></div>`) && top && (aplauso(), confeti(60));
     return;
   }
   if (r.estado === 'ranking') {
-    const p = puntosMeme(st), rk = NOMBRES.map(idDe).filter(id => st.j[id]).sort((a, b) => (p[b] || 0) - (p[a] || 0));
+    const p = puntosMeme(st), rk = presentes().sort((a, b) => (p[b] || 0) - (p[a] || 0));
     const alto = [82, 62, 46], ordenP = [1, 0, 2];
-    pantalla('me-rk', `<div class="titulo centro" style="font-size:5vw;text-align:center">EL MÁS GRACIOSO DE SHIVO'S</div>
-      <div class="podio">${ordenP.map(i => rk[i] ? `<div style="height:${alto[i]}%;background:${i === 0 ? 'var(--y)' : '#2a2a2a'};color:${i === 0 ? '#000' : '#fff'}"><span class="p">${i + 1}°</span><span class="n">${esc(nombreDe(rk[i]))}</span><span>${p[rk[i]] || 0} votos</span></div>` : '').join('')}</div>
-      <p class="centro mut" style="text-align:center;font-size:1.8vw;margin-top:1vh">${rk.slice(3).map((id, i) => `${i + 4}° ${esc(nombreDe(id))} (${p[id] || 0})`).join(' · ')}</p>`) && (fanfarria(), confeti());
+    pantalla('me-rk', `<div class="titulo centro" style="font-size:5vw;text-align:center">EL MEJOR MEMERO DE SHIVO'S</div>
+      <div class="podio">${ordenP.map(i => rk[i] ? `<div style="height:${alto[i]}%;background:${i === 0 ? 'var(--y)' : '#2a2a2a'};color:${i === 0 ? '#000' : '#fff'}"><span class="p">${i + 1}°</span><span class="n">${esc(nombreDe(rk[i]))}</span><span>${pts(p[rk[i]] || 0)} puntos</span></div>` : '').join('')}</div>
+      <p class="centro mut" style="text-align:center;font-size:1.8vw;margin-top:1vh">${rk.slice(3).map((id, i) => `${i + 4}° ${esc(nombreDe(id))} (${pts(p[id] || 0)})`).join(' · ')}</p>`) && (fanfarria(), confeti());
   }
 }
 
@@ -341,18 +348,22 @@ function tick() {
     const pres = presentes(), todos = pres.length && pres.every(id => rosco(st, id).fin);
     if (seg === 0 || todos) unaVez('k' + s.k.k, () => setTimeout(() => st.sala.k.estado === 'jugando' && H.finRosco(st), todos ? 2000 : 0));
   }
-  if (s.fase === 'meme' && s.r?.estado === 'escribiendo') {
-    seg = restante(s.r.k, DUR.meme);
-    const todos = presentes().length && presentes().every(id => st.c[s.r.n + '_' + id]?.txt);
-    if (seg === 0 || todos) unaVez('w' + s.r.k, () => setTimeout(() => st.sala.r.estado === 'escribiendo' && H.aVotar(st), todos ? 1500 : 0));
+  if (s.fase === 'meme' && s.r?.estado === 'dibujando') {
+    seg = restante(s.r.k, DUR.dibujo);
+    const pres = presentes(), todos = pres.length && pres.every(id => st.m[s.r.n + '_' + id]);
+    // Al llegar a 0 los celus mandan lo que tengan; se esperan 5 segundos más.
+    if (todos || restante(s.r.k, DUR.dibujo + 5) === 0) unaVez('d' + s.r.k, () => setTimeout(() => st.sala.r.estado === 'dibujando' && H.aVotar(st), todos ? 1500 : 0));
   }
   if (s.fase === 'meme' && s.r?.estado === 'votando') {
-    seg = restante(s.r.k, DUR.voto);
-    const conTexto = new Set(captionsRonda(st, s.r.n).map(c => c.pid));
-    // Votan todos los que tienen a quién votar (si el único texto es el propio, no puede votar).
-    const deben = presentes().filter(id => [...conTexto].some(a => a !== id));
-    const todos = deben.length > 0 && deben.every(id => st.v[s.r.n + '_' + id]?.a);
-    if (seg === 0 || todos) unaVez('v' + s.r.k, () => setTimeout(() => st.sala.r.estado === 'votando' && H.resultado(st), todos ? 1500 : 0));
+    seg = restante(s.r.k, DUR.votoMeme);
+    const autor = s.r.orden[s.r.i], v = votosDe(st, s.r.n, autor);
+    const todos = v.quien.length >= presentes().filter(id => id !== autor).length;
+    if (todos || seg === 0) unaVez('v' + s.r.k, () => setTimeout(() => st.sala.r.estado === 'votando' && st.sala.r.k === s.r.k && H.siguienteVoto(st), todos ? 1800 : 0));
+  }
+  if (s.fase === 'rosco' && s.k?.estado === 'jugando') {
+    seg = restante(s.k.k, DUR.rosco);
+    const pres = presentes(), todos = pres.length && pres.every(id => rosco(st, id).fin);
+    if (seg === 0 || todos) unaVez('k' + s.k.k, () => setTimeout(() => st.sala.k.estado === 'jugando' && H.finRosco(st), todos ? 2000 : 0));
   }
   const el = document.getElementById('reloj');
   if (el && seg != null) {
