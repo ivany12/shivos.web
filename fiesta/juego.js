@@ -82,7 +82,7 @@ export const MEMES = [
 ];
 /* Stickers para el meme: emojis y fotos del local */
 export const STICKERS = [
-  { img: 'stickers/ivan.webp' }, { e: '⏰' }, { img: 'stickers/chipi.webp' }, { e: '🍔' },
+  { img: 'stickers/ivan-sobrador.webp' }, { img: 'stickers/ivan-enojado.webp' }, { e: '⏰' }, { img: 'stickers/burger.webp' }, { e: '🍔' },
   { img: 'stickers/beautiful.webp' }, { img: 'stickers/vicio.webp' }, { img: 'stickers/gualicho.webp' }, { img: 'stickers/papas.webp' }, { img: 'stickers/aros.webp' },
   { e: '😂' }, { e: '😭' }, { e: '😡' }, { e: '🤡' }, { e: '💀' }, { e: '🔥' }, { e: '💩' }, { e: '👑' }, { e: '🤯' }, { e: '🥵' },
   { e: '😴' }, { e: '🙄' }, { e: '👀' }, { e: '🛵' }, { e: '🍟' }, { e: '🧅' }, { e: '🧀' }, { e: '💸' }, { e: '❤️' }
