@@ -360,6 +360,7 @@ function regalos(s) {
     <div class="titulo" style="font-size:5.5vw">🎁 LOS PREMIOS</div>
     <p class="sub mut" style="font-size:2vw;margin:1vh 0 3vh">Cada uno ordenó los 8 premios en su celu. Ahora armamos el reparto que deja a todos lo más conformes posible.</p>
     <div class="grilla" style="grid-template-columns:repeat(4,1fr)">${fichas(j => j?.rank?.length === REGALOS.length)}</div>`);
+  if (g.estado === 'borrador') return pantalla('g-b', `<div class="col centro"><div style="font-size:10vw" class="latir">🎁</div><div class="titulo" style="font-size:5vw">IVAN ESTÁ REVISANDO EL REPARTO…</div><p class="sub mut" style="margin-top:2vh;font-size:2.2vw">En un toque lo revelamos</p></div>`);
   if (g.estado === 'listo') return pantalla('g-l', `<div class="col centro"><div style="font-size:10vw">🎁</div><div class="titulo" style="font-size:6vw">¡REPARTO LISTO!</div><p class="sub mut" style="margin-top:2vh;font-size:2.2vw">Revelamos uno por uno</p></div>`);
   if (g.estado === 'revelando') {
     const id = g.orden[g.revelados - 1], gi = g.asign[id], R = REGALOS[gi], pu = puestoDe(st, id, gi);

@@ -328,7 +328,10 @@ export const H = {
 
   /* Regalos */
   empezarRegalos: () => setSala({ fase: 'regalos', g: { estado: 'espera' } }),
-  calcularReparto: st => setSala({ g: { estado: 'listo', ...repartir(st) } }),
+  // El reparto queda en borrador: Ivan lo revisa y aprueba desde el control (no se ve en la tele)
+  calcularReparto: st => setSala({ g: { estado: 'borrador', ...repartir(st) } }),
+  intercambiar: (st, a, b) => { const g = st.sala.g; return setSala({ g: { ...g, asign: { ...g.asign, [a]: g.asign[b], [b]: g.asign[a] } } }); },
+  aprobarReparto: st => setSala({ g: { ...st.sala.g, estado: 'listo', revelados: 0 } }),
   revelar(st) {
     const g = st.sala.g; if (g.revelados >= g.orden.length) return setSala({ g: { ...g, estado: 'resumen' } });
     return setSala({ g: { ...g, revelados: g.revelados + 1, estado: 'revelando', k: 'g' + g.revelados + '-' + Date.now() } });
@@ -368,6 +371,7 @@ export function botones(st) {
     const g = s.g || {};
     const ordenaron = NOMBRES.filter(n => st.j[idDe(n)]?.rank?.length === REGALOS.length).length;
     if (g.estado === 'espera') return [{ t: `▶ Calcular reparto (${ordenaron}/8 ordenaron)`, f: () => H.calcularReparto(st), tipo: 'go' }];
+    if (g.estado === 'borrador') return [];
     if (g.estado === 'listo' || g.estado === 'revelando') return [{ t: g.revelados < g.orden.length ? `▶ Revelar premio ${g.revelados + 1} de ${g.orden.length}` : '▶ Ver resumen', f: () => H.revelar(st), tipo: 'go' }];
     if (g.estado === 'resumen') return [{ t: '🎉 Cerrar la noche', f: () => H.fin(), tipo: 'go' }];
   }

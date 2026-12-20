@@ -25,11 +25,12 @@
   <div class="estado" id="estado">Conectando…</div>
   <div class="ctl" id="ctl"></div>
   <div id="anul"></div>
+  <div id="reparto"></div>
   <div id="jug" style="margin-top:30px"></div>
   <button class="reset" id="reset">Reiniciar todo (borra nombres, memes y votos)</button>
 </div>
 <script type="module">
-import { NOMBRES, REGALOS, MEMES, CATS, idDe, nombreDe, escuchar, memesRonda, H, botones, $, esc, sub, escriba, evalBasta, totalBasta, marcador, quienJuega, ROSCOS } from './juego.js';
+import { NOMBRES, REGALOS, MEMES, CATS, idDe, nombreDe, escuchar, memesRonda, H, botones, $, esc, sub, escriba, evalBasta, totalBasta, marcador, quienJuega, ROSCOS, puestoDe } from './juego.js';
 import { deleteDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 let st = null, k = '';
 escuchar(s => { st = s; render(); });
@@ -56,11 +57,40 @@ function render() {
   $('#estado').innerHTML = txt;
   jugadores(conect);
   anulables();
+  reparto();
   const bs = botones(st), nk = bs.map(b => b.t).join('|');
   if (nk === k) return; k = nk;
   $('#ctl').innerHTML = bs.map((b, i) => `<button data-i="${i}" class="${b.tipo || ''}">${esc(b.t)}</button>`).join('');
   $('#ctl').querySelectorAll('button').forEach(el => el.onclick = () => { el.disabled = true; Promise.resolve(bs[+el.dataset.i].f()).finally(() => el.disabled = false); });
 }
+/* Premios: Ivan revisa el reparto acá, puede intercambiar y lo aprueba. No se ve en la tele. */
+let rk = '', elegido = null, recalc = false;
+function reparto() {
+  const s = st.sala, el = $('#reparto');
+  if (s?.fase !== 'regalos' || s.g?.estado !== 'borrador') { if (rk) { el.innerHTML = ''; rk = ''; } return; }
+  const g = s.g, ids = Object.keys(g.asign);
+  const k = JSON.stringify(g.asign) + elegido + recalc + ids.map(id => (st.j[id]?.rank || []).join('')).join('|');
+  if (k === rk) return; rk = k;
+  const primeras = ids.filter(id => puestoDe(st, id, g.asign[id]) === 1).length;
+  el.innerHTML = `<h1 style="font-size:24px;margin-top:6px">🎁 REPARTO PARA APROBAR</h1>
+    <p class="mut" style="font-size:14px;margin:6px 0 10px">Esto lo ves solo vos. ${primeras} de ${ids.length} se llevan su 1ª opción. Para cambiar, tocá dos personas y se intercambian los premios.</p>
+    ${ids.map(id => { const R = REGALOS[g.asign[id]], p = puestoDe(st, id, g.asign[id]), rank = st.j[id]?.rank || [];
+      return `<button class="fila-rep" data-id="${id}" style="display:block;width:100%;text-align:left;margin-bottom:8px;padding:12px 14px;border-radius:14px;background:${elegido === id ? '#2a2300' : 'var(--card)'};border:2px solid ${elegido === id ? 'var(--y)' : 'var(--line)'}">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-family:BC;font-size:22px;text-transform:uppercase">${esc(nombreDe(id))}</b>
+        <span style="font-size:17px">${R.e} ${esc(R.n)} <b style="color:${p === 1 ? 'var(--ok)' : p <= 3 ? 'var(--y)' : 'var(--no)'}">${p ? p + '°' : '—'}</b></span></div>
+        <div class="mut" style="font-size:12px;margin-top:4px">${rank.length ? 'Su orden: ' + rank.map((x, i) => (i + 1) + '. ' + esc(REGALOS[x].n)).join(' · ') : 'No ordenó (le toca lo que sobra)'}</div></button>`; }).join('')}
+    <div class="ctl" style="margin-top:6px"><button class="go" id="aprobar">✓ Aprobar y revelar en la tele</button>
+    <button id="recalc">${recalc ? '¿Seguro? Se pierden tus cambios. Tocá de nuevo' : '🔀 Volver a calcular'}</button></div>`;
+  el.querySelectorAll('.fila-rep').forEach(b => b.onclick = () => {
+    const id = b.dataset.id;
+    if (!elegido) { elegido = id; return reparto(); }
+    if (elegido === id) { elegido = null; return reparto(); }
+    const a = elegido; elegido = null; H.intercambiar(st, a, id);
+  });
+  $('#aprobar').onclick = () => { $('#aprobar').disabled = true; H.aprobarReparto(st); };
+  $('#recalc').onclick = () => { if (!recalc) { recalc = true; return reparto(); } recalc = false; H.calcularReparto(st); };
+}
+
 /* Basta: anular respuestas desde el celu */
 let ak = '';
 function anulables() {
