@@ -74,6 +74,8 @@
   .ring { position: relative; width: 11vw; height: 11vw; margin: .6vh 0; }
   .ring span { position: absolute; width: 1.7vw; height: 1.7vw; margin: -.85vw; border-radius: 50%; background: #1f3a8a; display: grid; place-items: center; font-family: BC; font-weight: 900; font-size: 1vw; transition: background .3s; }
   .ring span.ok { background: var(--ok); color: #000; } .ring span.mal { background: var(--no); }
+  .ring.grande { width: 17vw; height: 17vw; } .ring.grande span { width: 2.3vw; height: 2.3vw; margin: -1.15vw; font-size: 1.35vw; }
+  .ring span.act { outline: .3vw solid #fff; transform: scale(1.35); z-index: 2; }
   .memeTV { max-height: 100%; max-width: 100%; border-radius: 1vw; display: block; box-shadow: 0 1vw 3vw rgba(0,0,0,.6); }
   .marco { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
   .grilla-memes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1vw; align-content: start; }
@@ -96,7 +98,7 @@
 <div id="pantalla"></div>
 <div id="barra"><span class="marca">SHIVO'S AWARDS 2026</span><div class="ctl" id="ctl"></div></div>
 <script type="module">
-import { SALA, NOMBRES, REGALOS, MEMES, DUR, CATS, ROSCO, EQUIPOS, RONDAS_BASTA, idDe, nombreDe, escuchar, restante, puestoDe, H, botones, $, esc, mezclar, norm, escriba, respBasta, evalBasta, totalBasta, rosco, memesRonda, votoId, votosDe, puntaje, puntosMeme } from './juego.js';
+import { SALA, NOMBRES, REGALOS, MEMES, DUR, CATS, ROSCOS, EQUIPOS, RONDAS_BASTA, idDe, nombreDe, escuchar, restante, puestoDe, H, botones, $, esc, mezclar, norm, escriba, respBasta, evalBasta, totalBasta, marcador as marcadorK, quienJuega, tiempoEq, memesRonda, votoId, votosDe, puntaje, puntosMeme } from './juego.js';
 
 let st = null, clave = '', ctlClave = '';
 const P = new URLSearchParams(location.search);
@@ -243,29 +245,57 @@ function sortear(b) {
   girar();
 }
 
-/* ───── Rosco ───── */
-function anilloTV(res) {
-  return `<div class="ring">${ROSCO.map((p, i) => { const a = i / ROSCO.length * Math.PI * 2 - Math.PI / 2;
-    return `<span class="${res[p.l] || ''}" style="left:${50 + 44 * Math.cos(a)}%;top:${50 + 44 * Math.sin(a)}%">${p.l}</span>`; }).join('')}</div>`;
+/* ───── Rosco por equipos ───── */
+function anilloTV(R, res, act, grande = true) {
+  return `<div class="ring ${grande ? 'grande' : ''}">${R.map((p, i) => { const a = i / R.length * Math.PI * 2 - Math.PI / 2;
+    return `<span class="${res[p.l] || ''} ${p.l === act ? 'act' : ''}" style="left:${50 + 44 * Math.cos(a)}%;top:${50 + 44 * Math.sin(a)}%">${p.l}</span>`; }).join('')}</div>`;
 }
+const mmss = x => Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0');
+let ultVisto = null;
 function roscoTV(s) {
   const k = s.k || {};
-  if (k.estado === 'intro') return pantalla('k-intro', `<div class="col centro"><div class="titulo">EL ROSCO</div>
-    <p class="sub" style="margin-top:3vh;font-size:2.4vw;max-width:70vw">Cada uno juega el suyo en el celu, todos al mismo tiempo. ${ROSCO.length} letras, ${DUR.rosco / 60} minutos.</p>
-    <p class="sub mut" style="margin-top:2vh;font-size:2vw">Si no sabés: Pasapalabra. Gana el que más acierta.</p></div>`);
-  const pres = NOMBRES.map(idDe).filter(id => st.j[id]);
-  const datos = pres.map(id => ({ id, ...rosco(st, id) }));
-  if (k.estado === 'jugando') {
-    return pantalla('k-j-' + k.k + datos.map(d => d.ok + '.' + d.mal).join('|'), `
-      <div style="display:flex;justify-content:space-between;align-items:center"><div class="titulo" style="font-size:4.5vw">EL ROSCO</div><div class="reloj" id="reloj" style="font-size:7vw">${DUR.rosco}</div></div>
-      <div class="jugs" style="margin-top:1vh">${datos.map(d => `<div class="jug ${d.fin ? 'fin' : ''}"><div class="nom">${esc(nombreDe(d.id))}</div>${anilloTV(d.res)}<div class="sc"><span style="color:var(--ok)">✓ ${d.ok}</span> &nbsp; <span style="color:var(--no)">✗ ${d.mal}</span></div></div>`).join('')}</div>`);
-  }
+  if (k.estado === 'intro') return pantalla('k-intro', `<div class="titulo" style="font-size:5.5vw">EL ROSCO · POR EQUIPOS</div>
+    <div class="fila" style="margin-top:4vh;gap:2vw;align-items:flex-start;flex:0">
+      ${[['🟡🔵', 'UN ROSCO POR EQUIPO', `Cada equipo tiene su rosco y ${mmss(DUR.rosco)} de reloj, que corre solo en su turno.`],
+         ['🗣️', 'JUEGA UNO POR VEZ', 'Sale la definición en la tele y contesta en voz alta. Si acierta, sigue con la próxima letra.'],
+         ['⏭️', 'PASAPALABRA', 'Si erra o no sabe y toca Pasapalabra, pasa el otro equipo. En cada turno juega otro integrante.'],
+         ['🏆', 'GANA EL QUE MÁS ACIERTA', 'Cuando terminan los dos roscos o el tiempo, gana el equipo con más letras verdes.']]
+        .map(([e, t, d]) => `<div class="col" style="justify-content:flex-start;background:var(--card);border-radius:1.5vw;padding:3vh 1.6vw">
+          <div style="font-size:4.5vw">${e}</div><p class="sub y" style="font-size:2.1vw;margin-top:1vh">${t}</p><p style="font-size:1.6vw;margin-top:1.2vh;line-height:1.35">${d}</p></div>`).join('')}
+    </div>`);
+  const a = marcadorK(st, 'A'), b = marcadorK(st, 'B');
   if (k.estado === 'fin') {
-    const rk = datos.sort((a, b) => b.ok - a.ok || a.mal - b.mal);
-    const alto = [82, 62, 46], ordenP = [1, 0, 2];
-    pantalla('k-fin', `<div class="titulo centro" style="font-size:5vw;text-align:center">EL ROSCO · GANADORES</div>
-      <div class="podio">${ordenP.map(i => rk[i] ? `<div style="height:${alto[i]}%;background:${i === 0 ? 'var(--y)' : '#2a2a2a'};color:${i === 0 ? '#000' : '#fff'}"><span class="p">${i + 1}°</span><span class="n">${esc(nombreDe(rk[i].id))}</span><span>${rk[i].ok} aciertos</span></div>` : '').join('')}</div>
-      <p class="centro mut" style="text-align:center;font-size:1.8vw;margin-top:1vh">${rk.slice(3).map((d, i) => `${i + 4}° ${esc(nombreDe(d.id))} (${d.ok})`).join(' · ')}</p>`) && (fanfarria(), confeti());
+    const gan = a.ok === b.ok ? (a.mal === b.mal ? null : a.mal < b.mal ? 'A' : 'B') : a.ok > b.ok ? 'A' : 'B';
+    pantalla('k-fin', `${gan ? `<div class="titulo" style="color:${color(gan)}">¡GANÓ EL ${nomEq(gan).toUpperCase()}!</div>` : `<div class="titulo">¡EMPATE!</div>`}
+      <div class="fila" style="margin-top:2vh">${['A', 'B'].map(e => { const m = e === 'A' ? a : b;
+        return `<div class="col centro eq ${e}">${anilloTV(ROSCOS[e], m.res, '')}<p class="sub" style="font-size:2.6vw"><span style="color:var(--ok)">✓ ${m.ok}</span> &nbsp; <span style="color:var(--no)">✗ ${m.mal}</span></p></div>`; }).join('')}</div>`) && (fanfarria(), confeti());
+    return;
+  }
+  if (k.estado !== 'jugando') return;
+  const turno = k.turno, P = ROSCOS[turno][k.pos[turno]], juega = quienJuega(s, turno);
+  const lado = e => { const m = e === 'A' ? a : b, activo = e === turno;
+    return `<div class="col centro eq ${e}" style="flex:1;opacity:${activo ? 1 : .45};padding:2vh 1vw">
+      <h3>${nomEq(e).toUpperCase()}</h3>${anilloTV(ROSCOS[e], m.res, activo ? P.l : '')}
+      <p class="sub" style="font-size:2vw"><span style="color:var(--ok)">✓ ${m.ok}</span> &nbsp; <span style="color:var(--no)">✗ ${m.mal}</span></p>
+      <div class="reloj" id="${activo ? 'reloj' : ''}" style="font-size:4.5vw">${mmss(tiempoEq(st, e))}</div></div>`; };
+  const u = k.ult, flash = u && u.k !== ultVisto;
+  if (pantalla('k-j-' + k.kt + P.l + JSON.stringify(k.res), `<div class="fila" style="align-items:stretch">
+      ${lado('A')}
+      <div class="col centro" style="flex:1.6">
+        <p class="sub" style="font-size:2.4vw;color:${color(turno)}">CONTESTA ${esc(nombreDe(juega).toUpperCase())}</p>
+        <div class="letraTV" style="font-size:20vh;line-height:1">${P.l}</div>
+        <p class="sub y" style="font-size:2vw">${P.t === 'C' ? 'CONTIENE LA ' + P.l : 'EMPIEZA CON ' + P.l}</p>
+        <p class="sub" style="font-size:3vw;margin-top:2vh;text-transform:none;line-height:1.15">${esc(P.d)}</p>
+        <div id="flash" class="sub" style="font-size:2.6vw;margin-top:3vh;min-height:4vh"></div>
+      </div>
+      ${lado('B')}</div>`)) {
+    if (flash) {
+      ultVisto = u.k;
+      const el = document.getElementById('flash');
+      el.innerHTML = u.que === 'ok' ? '<span style="color:var(--ok)">¡BIEN! ✓</span>' : u.que === 'mal' ? `<span style="color:var(--no)">✗ ERA: ${esc(u.era.toUpperCase())}</span>` : u.que === 'pasa' ? '<span style="color:#8fb0ff">⏭ PASAPALABRA</span>' : '<span style="color:var(--no)">⏱️ SE ACABÓ EL TIEMPO</span>';
+      u.que === 'ok' ? tono(880, 0, .15, 'triangle', .2) || tono(1320, .12, .25, 'triangle', .2) : u.que === 'mal' ? bocina() : tono(500, 0, .2, 'sine', .15);
+      setTimeout(() => { if (el.isConnected) el.innerHTML = ''; }, 2500);
+    }
   }
 }
 
@@ -362,26 +392,10 @@ function tick() {
   if (!st?.sala) return;
   const s = st.sala; let seg = null, total = 0;
   if (s.fase === 'rosco' && s.k?.estado === 'jugando') {
-    seg = restante(s.k.k, DUR.rosco);
-    const pres = presentes(), todos = pres.length && pres.every(id => rosco(st, id).fin);
-    if (seg === 0 || todos) unaVez('k' + s.k.k, () => setTimeout(() => st.sala.k.estado === 'jugando' && H.finRosco(st), todos ? 2000 : 0));
-  }
-  if (s.fase === 'meme' && s.r?.estado === 'dibujando') {
-    seg = restante(s.r.k, DUR.dibujo);
-    const pres = presentes(), todos = pres.length && pres.every(id => st.m[s.r.n + '_' + id]);
-    // Al llegar a 0 los celus mandan lo que tengan; se esperan 5 segundos más.
-    if (todos || restante(s.r.k, DUR.dibujo + 5) === 0) unaVez('d' + s.r.k, () => setTimeout(() => st.sala.r.estado === 'dibujando' && H.aVotar(st), todos ? 1500 : 0));
-  }
-  if (s.fase === 'meme' && s.r?.estado === 'votando') {
-    seg = restante(s.r.k, DUR.votoMeme);
-    const autor = s.r.orden[s.r.i], v = votosDe(st, s.r.n, autor);
-    const todos = v.quien.length >= presentes().filter(id => id !== autor).length;
-    if (todos || seg === 0) unaVez('v' + s.r.k, () => setTimeout(() => st.sala.r.estado === 'votando' && st.sala.r.k === s.r.k && H.siguienteVoto(st), todos ? 1800 : 0));
-  }
-  if (s.fase === 'rosco' && s.k?.estado === 'jugando') {
-    seg = restante(s.k.k, DUR.rosco);
-    const pres = presentes(), todos = pres.length && pres.every(id => rosco(st, id).fin);
-    if (seg === 0 || todos) unaVez('k' + s.k.k, () => setTimeout(() => st.sala.k.estado === 'jugando' && H.finRosco(st), todos ? 2000 : 0));
+    const q = tiempoEq(st, s.k.turno);
+    const el = document.getElementById('reloj'); if (el) { el.textContent = mmss(q); el.classList.toggle('poco', q <= 10); }
+    if (q === 0) unaVez('t' + s.k.kt, () => H.rosco(st, 'tiempo'));
+    return;
   }
   const el = document.getElementById('reloj');
   if (el && seg != null) {

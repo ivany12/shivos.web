@@ -99,7 +99,7 @@
 <div id="error" hidden></div>
 <div id="app"><p class="mut centro" style="margin-top:40vh">Conectando…</p></div>
 <script type="module">
-import { SALA, NOMBRES, REGALOS, MEMES, DUR, CATS, ROSCO, EQUIPOS, RONDAS_BASTA, idDe, nombreDe, sub, escuchar, restante, puestoDe, H, $, esc, mezclar, norm, correcta, escriba, respBasta, evalBasta, totalBasta, rosco, memesRonda, votoId, votosDe, puntaje, puntosMeme } from './juego.js';
+import { SALA, NOMBRES, REGALOS, MEMES, DUR, CATS, ROSCOS, EQUIPOS, RONDAS_BASTA, idDe, nombreDe, sub, escuchar, restante, puestoDe, H, $, esc, mezclar, norm, escriba, respBasta, evalBasta, totalBasta, marcador, quienJuega, tiempoEq, memesRonda, votoId, votosDe, puntaje, puntosMeme } from './juego.js';
 import { montarEditor, estadoRonda } from './dibujo.js';
 import { setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
@@ -306,55 +306,33 @@ function vistaBasta(s) {
   }
 }
 
-/* ───── Rosco: cada uno el suyo, todos a la vez ───── */
-let rAct = null, rFlash = null;
-function siguienteLetra(res, desde) {
-  const n = ROSCO.length;
-  for (let k = 1; k <= n; k++) { const i = (desde + k) % n; if (!res[ROSCO[i].l]) return i; }
-  return null;
-}
+/* ───── Rosco por equipos ───── */
 function vistaRosco(s) {
-  const k = s.k || {}, me = rosco(st, yo);
+  const k = s.k || {}, eq = miEquipo(), nomE = e => e === 'A' ? 'Amarillo' : 'Azul';
   if (k.estado === 'intro') return pantalla('k-intro', `
-    <h2>El Rosco</h2><p>Cada uno juega el suyo, todos al mismo tiempo. Hay ${ROSCO.length} letras y ${DUR.rosco / 60} minutos.</p>
-    <p style="margin-top:10px">Escribí la respuesta y tocá <b class="y">Responder</b>. Si no sabés, <b style="color:#8fb0ff">Pasapalabra</b> y vuelve al final.</p>
-    <p class="mut" style="margin-top:10px">No importan tildes ni mayúsculas. Gana el que más acierta; si empatan, el que menos se equivocó.</p>
-    <p class="centro" style="margin-top:18px">Esperá que Ivan lo arranque…</p>`);
-  const anillo = act => `<div class="anillo">${ROSCO.map(p => `<span class="${me.res[p.l] || ''} ${p.l === act ? 'act' : ''}">${p.l}</span>`).join('')}</div>`;
-  if (k.estado === 'fin' || me.fin) {
-    const todos = NOMBRES.map(idDe).filter(id => st.j[id]).map(id => ({ id, ...rosco(st, id) })).sort((a, b) => b.ok - a.ok || a.mal - b.mal);
-    const pos = todos.findIndex(x => x.id === yo) + 1;
-    return pantalla('k-fin-' + me.ok + me.mal + k.estado + (k.estado === 'fin' ? pos : ''), `
-      ${anillo('')}<div class="emoji">${k.estado === 'fin' && pos === 1 ? '🏆' : '🎯'}</div>
-      <h2 class="centro">${me.ok} acierto${me.ok === 1 ? '' : 's'} · ${me.mal} error${me.mal === 1 ? '' : 'es'}</h2>
-      <p class="centro">${k.estado === 'fin' ? `Quedaste ${pos}°` : '¡Terminaste! Mirá la tele cómo van los demás.'}</p>`);
+    <h2>El Rosco</h2>${chip(eq)}
+    <p style="margin-top:12px">Cada equipo tiene su rosco y ${Math.round(DUR.rosco / 60 * 10) / 10} minutos de reloj, que corre solo en su turno.</p>
+    <p style="margin-top:10px">Juega uno por vez y contesta <b class="y">en voz alta</b>. Si acierta, sigue. Si erra o no sabe y toca <b style="color:#8fb0ff">Pasapalabra</b>, pasa el otro equipo.</p>
+    <p class="mut" style="margin-top:10px">En cada turno juega otro integrante del equipo. Gana el equipo con más aciertos.</p>
+    <p class="centro" style="margin-top:18px">Esperá que arranque…</p>`);
+  if (k.estado === 'fin') {
+    const a = marcador(st, 'A'), b = marcador(st, 'B');
+    const gan = a.ok === b.ok ? (a.mal === b.mal ? null : a.mal < b.mal ? 'A' : 'B') : a.ok > b.ok ? 'A' : 'B';
+    return pantalla('k-fin', `<div class="emoji">${gan === eq ? '🏆' : gan ? '😅' : '🤝'}</div>
+      <h2 class="centro">${gan ? (gan === eq ? '¡Ganó tu equipo!' : 'Ganó el ' + nomE(gan)) : '¡Empate!'}</h2>
+      <p class="centro">Amarillo ${a.ok} aciertos · Azul ${b.ok} aciertos</p>`);
   }
-  if (rAct == null || me.res[ROSCO[rAct]?.l]) rAct = siguienteLetra(me.res, rAct == null ? -1 : rAct);
-  if (rAct == null) return;
-  const P = ROSCO[rAct];
-  if (rFlash) return pantalla('k-flash-' + rFlash.l + rFlash.ok, `${anillo(P.l)}<div class="flash" style="color:${rFlash.ok ? 'var(--ok)' : 'var(--no)'}">${rFlash.ok ? '¡Bien! ✓' : '✗ Era: ' + esc(rFlash.era)}</div><div class="reloj" id="reloj" style="font-size:40px"></div>`);
-  return pantalla('k-' + k.k + '-' + P.l, `
-    ${anillo(P.l)}
-    <div class="letra" style="font-size:64px">${P.l}</div>
+  if (k.estado !== 'jugando') return;
+  const turno = k.turno, juega = quienJuega(s, turno), P = ROSCOS[turno][k.pos[turno]];
+  const soyYo = juega === yo;
+  return pantalla('k-' + k.kt + '-' + P.l + soyYo, `
+    <div style="display:flex;justify-content:space-between;align-items:center">${chip(turno)}<span class="reloj" id="reloj" style="font-size:30px;margin:0"></span></div>
+    <h2 style="margin-top:10px">${soyYo ? '¡Te toca! Contestá en voz alta' : 'Juega ' + esc(nombreDe(juega).toUpperCase())}</h2>
+    <div class="letra" style="font-size:72px">${P.l}</div>
     <p class="centro y bc" style="font-weight:700;font-size:18px;text-transform:uppercase">${P.t === 'C' ? 'Contiene la ' + P.l : 'Empieza con ' + P.l}</p>
-    <p class="centro" style="font-size:21px;margin-top:8px;min-height:58px">${esc(P.d)}</p>
-    <input class="rin" id="rin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Tu respuesta" style="margin-top:10px">
-    <div class="botones2"><button class="big sec" id="pas">Pasapalabra</button><button class="big" id="resp">Responder</button></div>
-    <div class="reloj" id="reloj" style="font-size:40px"></div>`,
-    () => {
-      const inp = $('#rin'); setTimeout(() => inp.focus(), 50);
-      const responder = async () => {
-        const v = inp.value.trim(); if (!v) return inp.focus();
-        const ok = correcta(P, v);
-        rFlash = { l: P.l, ok, era: P.r[0].replace(/\b\w/g, c => c.toUpperCase()) };
-        render();
-        setDoc(sub('v', 'k_' + yo + '_' + P.l), { r: 'k', pid: yo, a: ok ? 'ok' : 'mal', t: Date.now() });
-        setTimeout(() => { rFlash = null; claveVista = ''; render(); }, ok ? 700 : 1500);
-      };
-      $('#resp').onclick = responder;
-      inp.onkeydown = e => { if (e.key === 'Enter') responder(); };
-      $('#pas').onclick = () => { rAct = siguienteLetra(me.res, rAct); claveVista = ''; render(); };
-    });
+    <p class="centro" style="font-size:22px;margin-top:8px">${esc(P.d)}</p>
+    ${soyYo ? '<button class="big sec" id="pas" style="margin-top:22px;font-size:30px;padding:24px">Pasapalabra</button>' : `<p class="centro mut" style="margin-top:18px">${turno === eq ? '¡Es de tu equipo! Nada de soplar 🤫' : 'Juega el otro equipo.'}</p>`}`,
+    () => { const b = $('#pas'); if (b) b.onclick = () => { b.disabled = true; H.rosco(st, 'pasa'); }; });
 }
 
 /* ───── Memes: cada uno dibuja el suyo ───── */
@@ -427,14 +405,14 @@ function tick() {
   const el = document.getElementById('reloj'); if (!el || !st?.sala) return;
   const s = st.sala;
   let seg = null;
-  if (s.fase === 'rosco' && s.k?.estado === 'jugando') seg = restante(s.k.k, DUR.rosco);
+  if (s.fase === 'rosco' && s.k?.estado === 'jugando') seg = tiempoEq(st, s.k.turno);
   if (s.fase === 'meme' && s.r?.estado === 'dibujando') {
     seg = restante(s.r.k, DUR.dibujo);
     // Se acabó el tiempo: manda lo que tenga dibujado.
     if (seg === 0 && editor && !enviando && !editor.vacio() && (!st.m[s.r.n + '_' + yo] || editandoMeme)) enviarMeme(s.r);
   }
   if (seg == null) { el.textContent = ''; return; }
-  el.textContent = seg; el.classList.toggle('poco', seg <= 10);
+  el.textContent = s.fase === 'rosco' ? Math.floor(seg / 60) + ':' + String(seg % 60).padStart(2, '0') : seg; el.classList.toggle('poco', seg <= 10);
 }
 </script>
 </body>

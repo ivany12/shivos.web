@@ -48,9 +48,9 @@ export const CATS = [
 export const LETRAS = 'ABCDEFGILMNOPRSTV'.split('');
 export const RONDAS_BASTA = 4;
 
-/* ───── Rosco (cada uno juega el suyo, todos al mismo tiempo) ─────
-   t: 'E' empieza con la letra, 'C' contiene la letra. r: respuestas aceptadas. */
-export const ROSCO = [
+/* ───── Rosco por equipos (tipo Pasapalabra): cada equipo tiene su rosco.
+   t: 'E' empieza con la letra, 'C' contiene la letra. r: respuestas que valen. */
+export const ROSCO_A = [
   { l: 'A', t: 'E', d: 'Acompañamiento típico del menú: ___ de cebolla', r: ['aros'] },
   { l: 'B', t: 'E', d: 'Cheeseburger doble', r: ['beautiful'] },
   { l: 'C', t: 'E', d: 'La hamburguesa más vendida del año', r: ['chipi chipi', 'chipichipi', 'chipi'] },
@@ -73,6 +73,30 @@ export const ROSCO = [
   { l: 'V', t: 'E', d: 'La triple', r: ['vicio'] },
   { l: 'Z', t: 'C', d: 'Harina y queso, placer total', r: ['pizza', 'piza'] }
 ];
+export const ROSCO_B = [
+  { l: 'A', t: 'E', d: 'Salsa de ajo y huevo', r: ['alioli', 'aioli'] },
+  { l: 'B', t: 'E', d: 'Lo que se toma en el Happy Hour: una ___', r: ['birra', 'birrita'] },
+  { l: 'C', t: 'E', d: 'El queso amarillo que va en casi todas las burgers', r: ['cheddar', 'chedar'] },
+  { l: 'D', t: 'E', d: 'La moneda de Estados Unidos', r: ['dolar', 'dolares'] },
+  { l: 'E', t: 'E', d: 'Pagar con billetes es pagar en…', r: ['efectivo'] },
+  { l: 'F', t: 'E', d: 'El aparato donde se hacen las papas', r: ['freidora'] },
+  { l: 'G', t: 'E', d: 'Lo que te ponés en las manos para armar las burgers', r: ['guantes', 'guante'] },
+  { l: 'H', t: 'E', d: 'Lo que más vendemos en Shivo\'s', r: ['hamburguesa', 'hamburguesas', 'hamburgesa'] },
+  { l: 'I', t: 'E', d: 'La red social de las fotos y las historias', r: ['instagram', 'insta'] },
+  { l: 'J', t: 'E', d: 'El fiambre del sándwich de ___ y queso', r: ['jamon'] },
+  { l: 'L', t: 'E', d: 'El día de la semana que arranca después del domingo', r: ['lunes'] },
+  { l: 'M', t: 'E', d: 'Salsa amarilla que se le pone al pancho', r: ['mostaza'] },
+  { l: 'N', t: 'E', d: 'Es una fruta y también un color', r: ['naranja'] },
+  { l: 'O', t: 'E', d: 'Cuántos empleados juegan esta noche', r: ['ocho', '8'] },
+  { l: 'P', t: 'E', d: 'El acompañamiento que viene con todas las burgers', r: ['papas', 'papa', 'papas fritas'] },
+  { l: 'R', t: 'E', d: 'La burger donde lo clave son los vegetales', r: ['ruleta'] },
+  { l: 'S', t: 'E', d: 'Va en la mesa junto a la pimienta', r: ['sal'] },
+  { l: 'T', t: 'E', d: 'El aparato donde fichan la entrada y la salida', r: ['tablet', 'tableta'] },
+  { l: 'U', t: 'E', d: 'Fruta chiquita que viene en racimos y con la que se hace vino', r: ['uva', 'uvas'] },
+  { l: 'V', t: 'E', d: 'El barrio de Shivo\'s: ___ del Parque', r: ['villa'] },
+  { l: 'Z', t: 'E', d: 'Verdura naranja que comen los conejos', r: ['zanahoria'] }
+];
+export const ROSCOS = { A: ROSCO_A, B: ROSCO_B };
 
 export const MEMES = [
   { pista: 'Ivan cuando me mando una cagada' },
@@ -88,7 +112,7 @@ export const STICKERS = [
   { e: '😴' }, { e: '🙄' }, { e: '👀' }, { e: '🛵' }, { e: '🍟' }, { e: '🧅' }, { e: '🧀' }, { e: '💸' }, { e: '❤️' }
 ];
 
-export const DUR = { dibujo: 180, votoMeme: 15, rosco: 240, sorteo: 7.2 };
+export const DUR = { dibujo: 180, votoMeme: 15, rosco: 150, sorteo: 7.2 };
 
 /* ───── Firestore ───── */
 export const salaRef = () => doc(db, 'fiesta', SALA);
@@ -161,11 +185,26 @@ export function totalBasta(st) {
   return t;
 }
 
-/* ───── Rosco: estado de cada jugador ───── */
-export function rosco(st, pid) {
-  const res = {}; let ok = 0, mal = 0;
-  for (const p of ROSCO) { const v = st.v['k_' + pid + '_' + p.l]?.a; if (v) { res[p.l] = v; v === 'ok' ? ok++ : mal++; } }
-  return { res, ok, mal, fin: ok + mal === ROSCO.length };
+/* ───── Rosco por equipos: estado ───── */
+export function marcador(st, eq) {
+  const k = st.sala?.k || {}, res = k.res?.[eq] || {};
+  let ok = 0, mal = 0; for (const v of Object.values(res)) v === 'ok' ? ok++ : mal++;
+  const pend = ROSCOS[eq].filter(p => !res[p.l]).length;
+  return { res, ok, mal, pend };
+}
+export const quienJuega = (s, eq) => EQUIPOS[eq][Math.max(0, (s.k?.turnos?.[eq] || 1) - 1) % EQUIPOS[eq].length];
+/* Próxima letra sin responder de un equipo, empezando después de "desde" (da la vuelta, como en la tele) */
+export function proxLetra(st, eq, desde) {
+  const R = ROSCOS[eq], res = st.sala?.k?.res?.[eq] || {};
+  for (let i = 1; i <= R.length; i++) { const j = (desde + i) % R.length; if (!res[R[j].l]) return j; }
+  return -1;
+}
+/* Segundos que le quedan al equipo que juega (el reloj corre solo en su turno) */
+export function tiempoEq(st, eq) {
+  const k = st.sala?.k; if (!k) return DUR.rosco;
+  const base = k.t?.[eq] ?? DUR.rosco;
+  if (k.estado !== 'jugando' || k.turno !== eq) return Math.max(0, Math.ceil(base));
+  return restante(k.kt, base);
 }
 
 /* ───── Memes dibujados: votos y puntaje (👍 suma, 👎 resta, 😐 no cambia) ───── */
@@ -240,9 +279,32 @@ export const H = {
   cambiarEscriba: (st, eq) => updateDoc(salaRef(), { ['b.off.' + eq]: ((st.sala.b.off || {})[eq] || 0) + 1, upd: Date.now() }),
   podioBasta: () => updateDoc(salaRef(), { 'b.estado': 'podio', upd: Date.now() }),
 
-  /* Rosco */
+  /* Rosco por equipos */
   empezarRosco: () => setSala({ fase: 'rosco', k: { estado: 'intro' } }),
-  arrancarRosco: () => setSala({ k: { estado: 'jugando', k: 'k-' + Date.now() } }),
+  arrancarRosco: () => setSala({ k: { estado: 'jugando', turno: 'A', turnos: { A: 1, B: 0 }, pos: { A: 0, B: 0 }, res: { A: {}, B: {} }, t: { A: DUR.rosco, B: DUR.rosco }, fuera: {}, kt: 'kt-A-' + Date.now(), ult: null } }),
+  /* que: 'ok' | 'mal' | 'pasa' | 'tiempo' */
+  rosco(st, que) {
+    const k = st.sala.k; if (k.estado !== 'jugando') return;
+    const eq = k.turno, otro = eq === 'A' ? 'B' : 'A', P = ROSCOS[eq][k.pos[eq]];
+    const quedan = que === 'tiempo' ? 0 : tiempoEq(st, eq);
+    const res = { ...k.res, [eq]: { ...k.res[eq] } };
+    if (que === 'ok' || que === 'mal') res[eq][P.l] = que;
+    const tmp = { sala: { ...st.sala, k: { ...k, res } } };
+    const sigMio = proxLetra(tmp, eq, k.pos[eq]);
+    const pos = { ...k.pos, [eq]: sigMio < 0 ? k.pos[eq] : sigMio };
+    const fuera = { ...(k.fuera || {}) };
+    if (sigMio < 0 || quedan <= 0) fuera[eq] = true;
+    const ult = que === 'tiempo' ? { eq, que, k: Date.now() } : { eq, l: P.l, que, era: P.r[0], k: Date.now() };
+    // Acertó y le quedan letras y tiempo: sigue el mismo (el reloj no se corta)
+    if (que === 'ok' && !fuera[eq]) return setSala({ k: { ...k, res, pos, ult } });
+    const t = { ...k.t, [eq]: quedan };
+    const sigOtro = proxLetra(tmp, otro, k.pos[otro] - 1);
+    if (!fuera[otro] && sigOtro >= 0 && (t[otro] ?? DUR.rosco) > 0)
+      return setSala({ k: { ...k, res, pos: { ...pos, [otro]: sigOtro }, t, fuera, turno: otro, turnos: { ...k.turnos, [otro]: (k.turnos?.[otro] || 0) + 1 }, kt: 'kt-' + otro + '-' + Date.now(), ult } });
+    // El otro ya terminó: sigue este equipo con otro jugador
+    if (!fuera[eq]) return setSala({ k: { ...k, res, pos, t, fuera, turnos: { ...k.turnos, [eq]: (k.turnos?.[eq] || 0) + 1 }, kt: 'kt-' + eq + '-' + Date.now(), ult } });
+    return setSala({ k: { ...k, res, pos, t, fuera, estado: 'fin', ult } });
+  },
   finRosco: st => setSala({ k: { ...st.sala.k, estado: 'fin' } }),
 
   /* Memes */
@@ -299,7 +361,7 @@ export function botones(st) {
   if (s.fase === 'rosco') {
     const k = s.k || {};
     if (k.estado === 'intro') return [{ t: '▶ ¡Arranca el rosco!', f: () => H.arrancarRosco(), tipo: 'go' }];
-    if (k.estado === 'jugando') return [{ t: '🏁 Terminar el rosco', f: () => H.finRosco(st), tipo: 'no' }];
+    if (k.estado === 'jugando') return [{ t: '✓ Bien', f: () => H.rosco(st, 'ok'), tipo: 'go' }, { t: '✗ Mal', f: () => H.rosco(st, 'mal'), tipo: 'no' }, { t: '⏭ Pasapalabra', f: () => H.rosco(st, 'pasa') }, { t: '🏁 Terminar', f: () => H.finRosco(st) }];
     if (k.estado === 'fin') return [{ t: '▶ Seguir con los premios 🎁', f: () => H.empezarRegalos(), tipo: 'go' }];
   }
   if (s.fase === 'regalos') {

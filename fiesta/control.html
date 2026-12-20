@@ -29,7 +29,7 @@
   <button class="reset" id="reset">Reiniciar todo (borra nombres, memes y votos)</button>
 </div>
 <script type="module">
-import { NOMBRES, REGALOS, MEMES, CATS, idDe, nombreDe, escuchar, memesRonda, H, botones, $, esc, sub, escriba, evalBasta, totalBasta, rosco } from './juego.js';
+import { NOMBRES, REGALOS, MEMES, CATS, idDe, nombreDe, escuchar, memesRonda, H, botones, $, esc, sub, escriba, evalBasta, totalBasta, marcador, quienJuega, ROSCOS } from './juego.js';
 import { deleteDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 let st = null, k = '';
 escuchar(s => { st = s; render(); });
@@ -45,8 +45,9 @@ function render() {
     if (s.b.n) txt += `<br>Ronda ${s.b.n} · Letra <b>${s.b.letra}</b> · Escriben: ${esc(nombreDe(escriba(s, 'A')))} y ${esc(nombreDe(escriba(s, 'B')))}`;
   }
   if (s?.fase === 'rosco' && s.k) {
-    const d = NOMBRES.filter(n => st.j[idDe(n)]).map(n => { const r = rosco(st, idDe(n)); return `${esc(n)} ${r.ok}✓ ${r.mal}✗`; });
-    txt += `<br>Rosco · ${d.join(' · ')}`;
+    const A = marcador(st, 'A'), B = marcador(st, 'B');
+    txt += `<br>Rosco · Amarillo <b>${A.ok}✓</b> ${A.mal}✗ · Azul <b>${B.ok}✓</b> ${B.mal}✗`;
+    if (s.k.estado === 'jugando') { const P = ROSCOS[s.k.turno][s.k.pos[s.k.turno]]; txt += `<br>Contesta <b>${esc(nombreDe(quienJuega(s, s.k.turno)))}</b> · ${P.l}: ${esc(P.d)}<br>Respuesta: <b>${esc(P.r[0])}</b>`; }
   }
   if (s?.fase === 'meme' && s.r) txt += `<br>Meme <b>${s.r.n}/${MEMES.length}</b> · ${s.r.estado} · memes listos: <b>${memesRonda(st, s.r.n).length}</b>`;
   if (s?.fase === 'regalos' && s.g?.orden) txt += `<br>Premios revelados: <b>${s.g.revelados}/${s.g.orden.length}</b>`;
