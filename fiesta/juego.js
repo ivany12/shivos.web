@@ -246,7 +246,8 @@ export const H = {
   finRosco: st => setSala({ k: { ...st.sala.k, estado: 'fin' } }),
 
   /* Memes */
-  empezarMemes: () => setSala({ fase: 'meme', r: { n: 1, estado: 'dibujando', k: 'r1-' + Date.now() } }),
+  empezarMemes: () => setSala({ fase: 'meme', r: { n: 1, estado: 'intro' } }),
+  arrancarMemes: () => setSala({ r: { n: 1, estado: 'dibujando', k: 'r1-' + Date.now() } }),
   aVotar(st) {
     const r = st.sala.r, orden = mezclar(memesRonda(st, r.n).map(x => x.pid));
     if (!orden.length) return setSala({ r: { ...r, estado: 'resultado', orden: [] } });
@@ -289,6 +290,7 @@ export function botones(st) {
   }
   if (s.fase === 'meme') {
     const r = s.r;
+    if (r.estado === 'intro') return [{ t: '▶ ¡A dibujar!', f: () => H.arrancarMemes(), tipo: 'go' }];
     if (r.estado === 'dibujando') return [{ t: `▶ Cerrar y votar (${memesRonda(st, r.n).length} listos)`, f: () => H.aVotar(st), tipo: 'go' }];
     if (r.estado === 'votando') return [{ t: r.i + 1 < r.orden.length ? `▶ Siguiente meme (${r.i + 2} de ${r.orden.length})` : '▶ Ver resultado', f: () => H.siguienteVoto(st), tipo: 'go' }];
     if (r.estado === 'resultado') return [{ t: r.n < MEMES.length ? '▶ Siguiente meme' : '▶ Ver ranking final', f: () => H.siguienteMeme(st), tipo: 'go' }];

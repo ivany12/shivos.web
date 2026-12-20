@@ -85,6 +85,8 @@
   .stk img { max-width: 44px; max-height: 44px; }
   .stk .foto { font-size: 20px; line-height: 1; text-align: center; } .stk .foto span { font-size: 10px; display: block; font-family: BC; font-weight: 700; }
   .txts { display: grid; gap: 6px; margin-top: 8px; }
+  .botones-txt { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .botones-txt button { background: var(--y); color: #000; border-radius: 10px; padding: 11px 6px; font: 900 16px BC, sans-serif; text-transform: uppercase; }
   .txts input { background: #000; color: #fff; border: 2px solid var(--line); border-radius: 10px; padding: 10px 12px; font: 700 18px BC, sans-serif; text-transform: uppercase; }
   .meme-img { display: block; width: 100%; border-radius: 12px; }
   .votos3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
@@ -365,6 +367,11 @@ async function enviarMeme(r) {
 }
 function vistaMeme(s) {
   const r = s.r, M = MEMES[r.n - 1], mio = st.m[r.n + '_' + yo];
+  if (r.estado === 'intro') return pantalla('me-intro', `
+    <h2>Make it Meme Shivo's</h2>
+    <p>Van a ser ${MEMES.length} rondas. En cada una sale una consigna y cada uno arma su meme acá: dibujás, sumás stickers (hay caras de Ivan 👀), tu foto, textos y globitos.</p>
+    <p style="margin-top:10px">Después los memes salen de a uno en la tele, sin nombre, y votás 👎 😐 👍.</p>
+    <p class="centro" style="margin-top:18px">Esperá que arranque…</p>`);
   if (r.estado === 'dibujando') {
     if (mio && !editandoMeme) { editor = null; return pantalla('me-ok-' + r.k + mio.t, `
       <h2>¡Listo tu meme!</h2><p class="mut">Esperá a que terminen los demás.</p>

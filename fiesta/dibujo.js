@@ -1,4 +1,4 @@
-/* Editor de memes para el celu: dibujar, stickers, foto propia y texto arriba/abajo. */
+/* Editor de memes para el celu: dibujar, stickers, foto propia, textos y globitos que se mueven. */
 import { STICKERS } from './juego.js';
 
 const W = 600, Hh = 750;
@@ -22,7 +22,7 @@ export function montarEditor(cont, clave, alListo) {
   cont.innerHTML = `
   <div class="ed">
     <div class="lienzo"><canvas width="${W}" height="${Hh}"></canvas>
-      <div class="selbar" hidden><button data-s="-">➖</button><button data-s="+">➕</button><button data-s="x">🗑️</button></div></div>
+      <div class="selbar" hidden><button data-s="-">➖</button><button data-s="+">➕</button><button data-s="f" class="soloGlobo">↔️</button><button data-s="x">🗑️</button></div></div>
     <div class="fila-ed colores">${COLORES.map(c => `<button class="col ${c === color ? 'on' : ''}" data-c="${c}" style="background:${c}"></button>`).join('')}</div>
     <div class="fila-ed herr">
       ${GROSOR.map((g, i) => `<button class="gro ${g === grosor ? 'on' : ''}" data-g="${g}"><i style="width:${6 + i * 6}px;height:${6 + i * 6}px"></i></button>`).join('')}
@@ -31,14 +31,20 @@ export function montarEditor(cont, clave, alListo) {
     <p class="lbl">Stickers <span class="mut">(tocá para sumar, arrastralos para mover)</span></p>
     <div class="stk">${STICKERS.map((s, i) => `<button data-k="${i}">${s.img ? `<img src="${s.img}" alt="">` : s.e}</button>`).join('')}
       <label class="foto">📷<span>Tu foto</span><input type="file" accept="image/*" hidden></label></div>
-    <div class="txts"><input id="tArr" maxlength="60" placeholder="Texto arriba (opcional)" value=""><input id="tAba" maxlength="60" placeholder="Texto abajo (opcional)" value=""></div>
+    <p class="lbl">Texto <span class="mut">(escribí y elegí cómo ponerlo; después lo movés con el dedo)</span></p>
+    <div class="txts"><input id="tNuevo" maxlength="80" placeholder="Escribí acá…">
+      <div class="botones-txt"><button id="addTxt">➕ Texto de meme</button><button id="addGlobo">💬 Globito</button></div></div>
   </div>`;
   const cv = cont.querySelector('canvas'), cx = cv.getContext('2d');
   const selbar = cont.querySelector('.selbar');
-  const tA = cont.querySelector('#tArr'), tB = cont.querySelector('#tAba');
-  tA.value = E.arriba; tB.value = E.abajo;
-  tA.oninput = () => { E.arriba = tA.value; dibujar(); };
-  tB.oninput = () => { E.abajo = tB.value; dibujar(); };
+  const tN = cont.querySelector('#tNuevo');
+  const ponerTexto = tipo => {
+    const t = tN.value.trim(); if (!t) { tN.focus(); tN.placeholder = 'Primero escribí algo acá…'; return; }
+    const it = tipo === 'globo' ? { globo: true, txt: t, size: 34, x: W / 2, y: Hh * .3, w: 10, h: 10, flip: false } : { txt: t, size: 58, x: W / 2, y: E.stickers.some(z => z.txt && !z.globo) ? Hh - 90 : 80, w: 10, h: 10 };
+    tN.value = ''; tN.blur(); agregar(it);
+  };
+  cont.querySelector('#addTxt').onclick = () => ponerTexto('texto');
+  cont.querySelector('#addGlobo').onclick = () => ponerTexto('globo');
 
   const pt = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * Hh / r.height }; };
   const hit = p => { for (let i = E.stickers.length - 1; i >= 0; i--) { const s = E.stickers[i]; if (Math.abs(p.x - s.x) <= s.w / 2 && Math.abs(p.y - s.y) <= s.h / 2) return s; } return null; };
@@ -62,7 +68,10 @@ export function montarEditor(cont, clave, alListo) {
   selbar.querySelectorAll('button').forEach(b => b.onclick = () => {
     if (!sel) return;
     if (b.dataset.s === 'x') { E.stickers.splice(E.stickers.indexOf(sel), 1); sel = null; }
-    else { const f = b.dataset.s === '+' ? 1.25 : 0.8; sel.w = Math.max(40, Math.min(900, sel.w * f)); sel.h = Math.max(40, Math.min(1100, sel.h * f)); }
+    else if (b.dataset.s === 'f') sel.flip = !sel.flip;
+    else { const f = b.dataset.s === '+' ? 1.2 : 0.83;
+      if (sel.txt) sel.size = Math.max(16, Math.min(140, sel.size * f));
+      else { sel.w = Math.max(40, Math.min(900, sel.w * f)); sel.h = Math.max(40, Math.min(1100, sel.h * f)); } }
     dibujar();
   });
   cont.querySelectorAll('.col').forEach(b => b.onclick = () => { color = b.dataset.c; goma = false; marcar(); });
@@ -110,15 +119,16 @@ export function montarEditor(cont, clave, alListo) {
       cx.strokeRect(sel.x - sel.w / 2, sel.y - sel.h / 2, sel.w, sel.h); cx.restore();
     }
     selbar.hidden = !sel;
+    selbar.querySelector('.soloGlobo').hidden = !sel?.globo;
     if (sel) { const r = cv.getBoundingClientRect(), k = r.width / W; selbar.style.left = Math.max(0, Math.min(r.width - 140, (sel.x) * k - 70)) + 'px'; selbar.style.top = Math.max(0, (sel.y - sel.h / 2) * k - 44) + 'px'; }
   }
   // Las fotos de stickers pueden terminar de cargar después: redibujar.
   Object.values(cacheImg).forEach(im => im.complete || im.addEventListener('load', () => dibujar(), { once: true }));
-  document.fonts?.load('900 60px BC').then(() => dibujar());
+  Promise.all([document.fonts?.load('900 60px BC'), document.fonts?.load('500 34px Barlow')]).then(() => dibujar());
   dibujar();
 
   return {
-    vacio: () => !E.trazos.length && !E.stickers.length && !E.arriba.trim() && !E.abajo.trim(),
+    vacio: () => !E.trazos.length && !E.stickers.length,
     exportar() {
       sel = null; dibujar(false);
       let q = .72, url = cv.toDataURL('image/jpeg', q);
@@ -139,23 +149,49 @@ function pintar(cx, E) {
     cx.stroke();
   }
   for (const s of E.stickers) {
+    if (s.globo) { globo(cx, s); continue; }
+    if (s.txt) { textoMeme(cx, s); continue; }
     if (s.e) { cx.font = `${s.h * .85}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(s.e, s.x, s.y + s.h * .04); }
     else { const im = cacheImg[s.img]; if (im?.complete && im.naturalWidth) cx.drawImage(im, s.x - s.w / 2, s.y - s.h / 2, s.w, s.h); }
   }
-  texto(cx, E.arriba, true); texto(cx, E.abajo, false);
 }
-function texto(cx, t, arriba) {
-  t = (t || '').trim().toUpperCase(); if (!t) return;
-  let size = 64, lineas;
-  const partir = sz => {
-    cx.font = `900 ${sz}px BC, Impact, sans-serif`;
-    const pal = t.split(/\s+/), ls = []; let l = '';
-    for (const p of pal) { const prueba = l ? l + ' ' + p : p; if (cx.measureText(prueba).width > W - 40 && l) { ls.push(l); l = p; } else l = prueba; }
-    ls.push(l); return ls;
-  };
-  while (size > 26) { lineas = partir(size); if (lineas.length <= 3 && lineas.every(l => cx.measureText(l).width <= W - 30)) break; size -= 4; }
-  lineas = partir(size);
-  cx.textAlign = 'center'; cx.textBaseline = 'top'; cx.lineWidth = Math.max(5, size / 7); cx.strokeStyle = '#000'; cx.fillStyle = '#fff'; cx.lineJoin = 'round';
-  const alto = size * 1.02, y0 = arriba ? 14 : Hh - 14 - alto * lineas.length;
-  lineas.forEach((l, i) => { cx.strokeText(l, W / 2, y0 + i * alto); cx.fillText(l, W / 2, y0 + i * alto); });
+/* Parte el texto en renglones que entren en el ancho máximo */
+function renglones(cx, t, max) {
+  const pal = t.split(/\s+/), ls = []; let l = '';
+  for (const p of pal) { const prueba = l ? l + ' ' + p : p; if (cx.measureText(prueba).width > max && l) { ls.push(l); l = p; } else l = prueba; }
+  ls.push(l); return ls;
+}
+/* Texto de meme: blanco con borde negro; mide su caja para poder moverlo */
+function textoMeme(cx, s) {
+  const t = s.txt.toUpperCase();
+  cx.font = `900 ${s.size}px BC, Impact, sans-serif`;
+  const ls = renglones(cx, t, W - 40), alto = s.size * 1.02;
+  const ancho = Math.max(...ls.map(l => cx.measureText(l).width));
+  s.w = ancho + 16; s.h = alto * ls.length + 10;
+  cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineJoin = 'round';
+  cx.lineWidth = Math.max(4, s.size / 7); cx.strokeStyle = '#000'; cx.fillStyle = '#fff';
+  const y0 = s.y - alto * (ls.length - 1) / 2;
+  ls.forEach((l, i) => { cx.strokeText(l, s.x, y0 + i * alto); cx.fillText(l, s.x, y0 + i * alto); });
+}
+/* Globito de diálogo: burbuja blanca con borde y colita */
+function globo(cx, s) {
+  cx.font = `700 ${s.size}px Barlow, BC, sans-serif`;
+  const ls = renglones(cx, s.txt, 380), alto = s.size * 1.18;
+  const ancho = Math.max(...ls.map(l => cx.measureText(l).width));
+  const pw = ancho + s.size * 1.4, ph = alto * ls.length + s.size * .9, cola = s.size * 1.1;
+  s.w = pw; s.h = ph + cola;
+  const x0 = s.x - pw / 2, y0 = s.y - (ph + cola) / 2, r = Math.min(ph / 2, s.size * 1.1);
+  cx.save(); cx.lineWidth = Math.max(3, s.size / 9); cx.strokeStyle = '#000'; cx.fillStyle = '#fff'; cx.lineJoin = 'round';
+  cx.beginPath();
+  cx.moveTo(x0 + r, y0); cx.lineTo(x0 + pw - r, y0); cx.quadraticCurveTo(x0 + pw, y0, x0 + pw, y0 + r);
+  cx.lineTo(x0 + pw, y0 + ph - r); cx.quadraticCurveTo(x0 + pw, y0 + ph, x0 + pw - r, y0 + ph);
+  const bx = s.flip ? x0 + pw * .72 : x0 + pw * .28, dir = s.flip ? 1 : -1;
+  cx.lineTo(bx + s.size * .45, y0 + ph); cx.lineTo(bx + dir * s.size * .9, y0 + ph + cola); cx.lineTo(bx - s.size * .25, y0 + ph);
+  cx.lineTo(x0 + r, y0 + ph); cx.quadraticCurveTo(x0, y0 + ph, x0, y0 + ph - r);
+  cx.lineTo(x0, y0 + r); cx.quadraticCurveTo(x0, y0, x0 + r, y0); cx.closePath();
+  cx.fill(); cx.stroke();
+  cx.fillStyle = '#000'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+  const ty = y0 + ph / 2 - alto * (ls.length - 1) / 2;
+  ls.forEach((l, i) => cx.fillText(l, s.x, ty + i * alto));
+  cx.restore();
 }

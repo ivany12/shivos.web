@@ -274,6 +274,16 @@ const presentes = () => NOMBRES.map(idDe).filter(id => st.j[id]);
 const pts = n => (n > 0 ? '+' : '') + n;
 function meme(s) {
   const r = s.r, M = MEMES[r.n - 1];
+  if (r.estado === 'intro') return pantalla('me-intro', `
+    <div class="titulo" style="font-size:5.5vw">MAKE IT MEME SHIVO'S</div>
+    <div class="fila" style="margin-top:4vh;gap:2vw;align-items:flex-start;flex:0">
+      ${[['1', '✏️', 'SALE UNA CONSIGNA', `Son ${MEMES.length} rondas, todas sobre el laburo.`],
+         ['2', '🎨', 'CADA UNO ARMA SU MEME', `En el celu: dibujás, sumás stickers (hay caras de Ivan), tu foto, textos y globitos. Tenés ${DUR.dibujo / 60} minutos.`],
+         ['3', '👍', 'SE VOTAN DE A UNO', 'Salen en la tele sin nombre. Votás 👎 😐 👍 desde el celu. El tuyo no lo votás.'],
+         ['4', '👑', 'GANA EL MÁS VOTADO', 'Cada 👍 suma y cada 👎 resta. Al final, el mejor memero de Shivo\'s.']]
+        .map(([n, e, t, d]) => `<div class="col" style="justify-content:flex-start;background:var(--card);border-radius:1.5vw;padding:3vh 1.6vw">
+          <div style="font-size:5vw">${e}</div><p class="sub y" style="font-size:2.2vw;margin-top:1vh">${n}. ${t}</p><p style="font-size:1.6vw;margin-top:1.2vh;line-height:1.35">${d}</p></div>`).join('')}
+    </div>`);
   if (r.estado === 'dibujando') {
     const listos = memesRonda(st, r.n).map(x => x.pid);
     return pantalla('me-d-' + r.k + listos.join(), `<div class="col centro">
